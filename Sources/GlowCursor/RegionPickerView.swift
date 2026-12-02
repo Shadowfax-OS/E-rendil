@@ -47,6 +47,15 @@ final class RegionPickerView: NSView {
         }
     }
 
+    /// Sleep van `a` naar `b`, geklemd op `bounds` (scherm). `nil` zolang het resultaat kleiner is dan `minSize`.
+    static func clampedPick(from a: CGPoint, to b: CGPoint, in bounds: CGRect) -> CGRect? {
+        guard let raw = SpotlightGeometry.rect(fromDrag: a, to: b) else { return nil }
+        let clipped = raw.intersection(bounds)
+        guard !clipped.isNull, clipped.width >= SpotlightGeometry.minSize.width,
+              clipped.height >= SpotlightGeometry.minSize.height else { return nil }
+        return clipped
+    }
+
     override func mouseDown(with event: NSEvent) {
         guard isActive else { return }
         window?.makeFirstResponder(self)
@@ -57,13 +66,13 @@ final class RegionPickerView: NSView {
     override func mouseDragged(with event: NSEvent) {
         guard isActive, let start = dragStart else { return }
         let p = convert(event.locationInWindow, from: nil)
-        onDragChanged?(screenID, SpotlightGeometry.rect(fromDrag: start, to: p))
+        onDragChanged?(screenID, Self.clampedPick(from: start, to: p, in: bounds))
     }
 
     override func mouseUp(with event: NSEvent) {
         guard isActive, let start = dragStart else { return }
         dragStart = nil
         let p = convert(event.locationInWindow, from: nil)
-        onDragEnded?(screenID, SpotlightGeometry.rect(fromDrag: start, to: p))
+        onDragEnded?(screenID, Self.clampedPick(from: start, to: p, in: bounds))
     }
 }

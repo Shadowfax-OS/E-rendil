@@ -118,7 +118,25 @@ private func contains(_ path: CGPath?, _ p: CGPoint) -> Bool {
     #expect(shape.lineWidth == SpotlightGeometry.borderWidth)
     #expect(shape.strokeColor != nil)
     #expect(NSColor(cgColor: shape.strokeColor!)?.alphaComponent.isApproximately(SpotlightGeometry.borderOpacity) == true)
-    #expect(shape.path?.boundingBoxOfPath == CGRect(x: 400, y: 250, width: 200, height: 100))
+    // De lijn ligt volledig buiten het gat: het pad is het gat, een halve lijnbreedte uitgezet.
+    let half = SpotlightGeometry.borderWidth / 2
+    #expect(shape.path?.boundingBoxOfPath == CGRect(x: 400 - half, y: 250 - half, width: 200 + 2 * half, height: 100 + 2 * half))
+}
+
+@Test @MainActor func borderStrokeStaysOutsideTheHole() throws {
+    let layer = SpotlightBorderLayer()
+    layer.frame = CGRect(x: 0, y: 0, width: 1000, height: 600)
+    let hole = CGRect(x: 400, y: 250, width: 200, height: 100)
+    layer.update(hole: hole, color: .orange)
+    let path = try #require(layer.shapeLayer.path)
+    let stroked = path.copy(strokingWithWidth: layer.shapeLayer.lineWidth, lineCap: .butt, lineJoin: .miter, miterLimit: 10)
+    // Net binnen het gat (0,5 pt): geen rand. Net erbuiten: wel rand.
+    #expect(!stroked.contains(CGPoint(x: hole.minX + 0.5, y: hole.midY)))
+    #expect(!stroked.contains(CGPoint(x: hole.maxX - 0.5, y: hole.midY)))
+    #expect(!stroked.contains(CGPoint(x: hole.midX, y: hole.minY + 0.5)))
+    #expect(!stroked.contains(CGPoint(x: hole.midX, y: hole.maxY - 0.5)))
+    #expect(stroked.contains(CGPoint(x: hole.minX - 0.5, y: hole.midY)))
+    #expect(stroked.contains(CGPoint(x: hole.maxX + 0.5, y: hole.midY)))
 }
 
 @Test @MainActor func borderLayerNilHoleHides() {

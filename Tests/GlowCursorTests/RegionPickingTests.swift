@@ -28,6 +28,24 @@ private let rectB = CGRect(x: 10, y: 20, width: 150, height: 90)
     #expect(!s.isPickingRegion)
 }
 
+@Test func pickingTurnsSpotlightOn() {
+    let s = freshState()
+    #expect(!s.spotlightEnabled)
+    s.isPickingRegion = true
+    #expect(s.isPickingRegion)
+    #expect(s.spotlightEnabled)
+    #expect(s.anyEffectActive) // ESC wordt dus afgevangen
+}
+
+@Test func pickingWithSpotlightAlreadyOnStaysOn() {
+    let s = freshState()
+    s.spotlightEnabled = true
+    s.isPickingRegion = true
+    #expect(s.isPickingRegion && s.spotlightEnabled)
+    s.spotlightEnabled = false
+    #expect(!s.isPickingRegion)
+}
+
 @Test func pickingIsNotPersistent() {
     let defaults = UserDefaults(suiteName: "GlowCursorTests.\(UUID().uuidString)")!
     let s = EffectsState(defaults: defaults)
@@ -208,6 +226,28 @@ private func hole(screen: ScreenID, picking: Bool, preview: (screenID: ScreenID,
     #expect(v.acceptsFirstResponder)
     v.isActive = false
     #expect(!v.acceptsFirstResponder)
+}
+
+@Test func clampedPickInsideScreenIsUnchanged() {
+    let bounds = CGRect(x: 0, y: 0, width: 800, height: 600)
+    #expect(RegionPickerView.clampedPick(from: CGPoint(x: 100, y: 100), to: CGPoint(x: 400, y: 300), in: bounds)
+            == CGRect(x: 100, y: 100, width: 300, height: 200))
+}
+
+@Test func clampedPickIsClippedToScreen() {
+    let bounds = CGRect(x: 0, y: 0, width: 800, height: 600)
+    #expect(RegionPickerView.clampedPick(from: CGPoint(x: 600, y: 400), to: CGPoint(x: 1000, y: 800), in: bounds)
+            == CGRect(x: 600, y: 400, width: 200, height: 200))
+    #expect(RegionPickerView.clampedPick(from: CGPoint(x: -50, y: -50), to: CGPoint(x: 300, y: 250), in: bounds)
+            == CGRect(x: 0, y: 0, width: 300, height: 250))
+}
+
+@Test func clampedPickTooSmallAfterClampingIsNil() {
+    let bounds = CGRect(x: 0, y: 0, width: 800, height: 600)
+    // 300 breed, maar slechts 50 pt op het scherm.
+    #expect(RegionPickerView.clampedPick(from: CGPoint(x: 750, y: 100), to: CGPoint(x: 1050, y: 400), in: bounds) == nil)
+    // Volledig buiten het scherm.
+    #expect(RegionPickerView.clampedPick(from: CGPoint(x: 900, y: 100), to: CGPoint(x: 1200, y: 400), in: bounds) == nil)
 }
 
 private func keyEvent(_ code: UInt16) -> NSEvent {

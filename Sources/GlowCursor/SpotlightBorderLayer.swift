@@ -32,8 +32,13 @@ final class SpotlightBorderLayer: CALayer {
             return
         }
         shapeLayer.frame = bounds
-        let r = max(0, min(SpotlightGeometry.cornerRadius, min(hole.width, hole.height) / 2))
-        shapeLayer.path = CGPath(roundedRect: hole, cornerWidth: r, cornerHeight: r, transform: nil)
+        // Spec §6.1: binnen het gat geen enkele laag. De lijn ligt daarom helemaal buiten het gat:
+        // pad = gat, een halve lijnbreedte uitgezet (hoekstraal even veel groter).
+        let half = SpotlightGeometry.borderWidth / 2
+        let holeRadius = max(0, min(SpotlightGeometry.cornerRadius, min(hole.width, hole.height) / 2))
+        let r = holeRadius + half
+        shapeLayer.path = CGPath(roundedRect: hole.insetBy(dx: -half, dy: -half),
+                                 cornerWidth: r, cornerHeight: r, transform: nil)
         shapeLayer.strokeColor = color.withAlphaComponent(SpotlightGeometry.borderOpacity).cgColor
         shapeLayer.lineWidth = SpotlightGeometry.borderWidth
         shapeLayer.isHidden = false

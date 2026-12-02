@@ -66,6 +66,8 @@ final class EffectsState {
     var isPickingRegion = false {
         didSet {
             if isPickingRegion, drawModeEnabled { drawModeEnabled = false }
+            // Kiezen ⇒ spotlight aan (zet picking niet terug: spotlight aan ruimt niets op).
+            if isPickingRegion, !spotlightEnabled { spotlightEnabled = true }
             notify()
         }
     }
