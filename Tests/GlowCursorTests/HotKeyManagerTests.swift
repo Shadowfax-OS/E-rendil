@@ -15,8 +15,9 @@ private let chordedActions = HotKeyAction.allCases.filter { $0 != .resetAll }
 }
 
 @Test func allBindingsUseControlOption() {
+    let shifted: Set<HotKeyAction> = [.spotlightNarrower, .spotlightWider, .spotlightShorter, .spotlightTaller]
     for b in HotKeyManager.defaultBindings {
-        #expect(b.modifiers == 0x1800) // controlKey(0x1000) | optionKey(0x0800)
+        #expect(b.modifiers == (shifted.contains(b.action) ? 0x1A00 : 0x1800)) // control 0x1000 | option 0x0800 [| shift 0x0200]
     }
 }
 

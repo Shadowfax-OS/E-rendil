@@ -1,8 +1,6 @@
 import AppKit
 
 final class SpotlightLayer: CALayer {
-    static let holeRadius: CGFloat = 110
-
     private let maskShape = CAShapeLayer()
 
     var dimOpacity: CGFloat = 0.55 {
@@ -35,18 +33,13 @@ final class SpotlightLayer: CALayer {
         CATransaction.commit()
     }
 
-    /// nil = volledig dimmen (cursor op ander scherm); anders gat rond center.
-    func update(holeCenter: CGPoint?) {
+    /// nil = volledig dimmen (geen gat op dit scherm); anders afgerond rechthoekig gat.
+    func update(hole: CGRect?) {
         CATransaction.begin()
         CATransaction.setDisableActions(true)
         defer { CATransaction.commit() }
         maskShape.frame = bounds
-        let path = CGMutablePath()
-        path.addRect(bounds)
-        if let c = holeCenter {
-            let r = Self.holeRadius
-            path.addEllipse(in: CGRect(x: c.x - r, y: c.y - r, width: r * 2, height: r * 2))
-        }
-        maskShape.path = path
+        maskShape.path = SpotlightGeometry.holePath(screenBounds: bounds, hole: hole,
+                                                    cornerRadius: SpotlightGeometry.cornerRadius)
     }
 }

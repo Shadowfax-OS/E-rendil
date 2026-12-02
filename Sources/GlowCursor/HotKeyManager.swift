@@ -4,6 +4,8 @@ import os.log
 
 enum HotKeyAction: CaseIterable, Hashable, Equatable {
     case toggleRing, toggleSpotlight, toggleDrawMode, undoStroke, clearStrokes, cycleRingSize, toggleClickPulse
+    /// Spotlight-formaat fijnregelen (⌃⌥⇧ + pijltjes).
+    case spotlightNarrower, spotlightWider, spotlightShorter, spotlightTaller
     /// Paniekknop: alle effecten uit en annotaties wissen. Niet chorded — via bare ESC,
     /// en alleen afgevangen zolang er een effect actief is (zie `setEscapeActive`).
     case resetAll
@@ -25,6 +27,10 @@ final class HotKeyManager {
         (.clearStrokes, UInt32(kVK_ANSI_C), UInt32(controlKey | optionKey)),
         (.cycleRingSize, UInt32(kVK_ANSI_R), UInt32(controlKey | optionKey)),
         (.toggleClickPulse, UInt32(kVK_ANSI_P), UInt32(controlKey | optionKey)),
+        (.spotlightNarrower, UInt32(kVK_LeftArrow), UInt32(controlKey | optionKey | shiftKey)),
+        (.spotlightWider, UInt32(kVK_RightArrow), UInt32(controlKey | optionKey | shiftKey)),
+        (.spotlightShorter, UInt32(kVK_DownArrow), UInt32(controlKey | optionKey | shiftKey)),
+        (.spotlightTaller, UInt32(kVK_UpArrow), UInt32(controlKey | optionKey | shiftKey)),
     ]
 
     static func action(forID id: UInt32) -> HotKeyAction? {

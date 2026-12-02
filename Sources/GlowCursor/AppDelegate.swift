@@ -31,6 +31,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 controller.redrawAnnotations()
             case .cycleRingSize: state.ringSize = state.ringSize.next
             case .toggleClickPulse: state.clickPulseEnabled.toggle()
+            case .spotlightNarrower, .spotlightWider, .spotlightShorter, .spotlightTaller:
+                let mouse = NSEvent.mouseLocation
+                let screen = NSScreen.screens.first { NSMouseInRect(mouse, $0.frame, false) } ?? NSScreen.main
+                guard let screen else { return }
+                state.spotlightSize = EffectsState.spotlightSize(after: action, size: state.spotlightSize,
+                                                                 screen: screen.frame.size)
             case .resetAll:
                 controller.resetAll()
             }

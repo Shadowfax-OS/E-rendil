@@ -84,5 +84,17 @@ final class EffectsState {
     /// Stuurt of de bare-ESC paniekknop wordt afgevangen.
     var anyEffectActive: Bool { ringEnabled || spotlightEnabled || drawModeEnabled }
 
+    /// Nieuw spotlight-formaat na een resize-hotkey; andere acties laten het formaat ongemoeid.
+    static func spotlightSize(after action: HotKeyAction, size: CGSize, screen: CGSize) -> CGSize {
+        let step = SpotlightGeometry.resizeStep
+        switch action {
+        case .spotlightNarrower: return SpotlightGeometry.resized(size, dw: -step, dh: 0, screen: screen)
+        case .spotlightWider: return SpotlightGeometry.resized(size, dw: step, dh: 0, screen: screen)
+        case .spotlightShorter: return SpotlightGeometry.resized(size, dw: 0, dh: -step, screen: screen)
+        case .spotlightTaller: return SpotlightGeometry.resized(size, dw: 0, dh: step, screen: screen)
+        default: return size
+        }
+    }
+
     private func notify() { delegate?.effectsStateDidChange(self) }
 }

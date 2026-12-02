@@ -58,17 +58,7 @@ final class MenuBarController: NSObject, NSMenuDelegate {
         menu.addItem(sizeItem)
         menu.addItem(toggleItem("Contrastrand", on: state.contrastRimEnabled, action: #selector(toggleContrastRim)))
 
-        let dimMenu = NSMenu()
-        for (label, value) in [("Licht", 0.35), ("Middel", 0.55), ("Sterk", 0.75)] {
-            let item = NSMenuItem(title: label, action: #selector(pickDim(_:)), keyEquivalent: "")
-            item.target = self
-            item.representedObject = NSNumber(value: value)
-            item.state = (CGFloat(value) == state.dimOpacity) ? .on : .off
-            dimMenu.addItem(item)
-        }
-        let dimItem = NSMenuItem(title: "Dim-sterkte", action: nil, keyEquivalent: "")
-        dimItem.submenu = dimMenu
-        menu.addItem(dimItem)
+        menu.addItem(makeSpotlightSubmenuItem())
 
         menu.addItem(.separator())
         let undo = NSMenuItem(title: "Ongedaan maken  (⌃⌥Z)", action: #selector(undoStroke), keyEquivalent: "")
@@ -86,6 +76,59 @@ final class MenuBarController: NSObject, NSMenuDelegate {
 
         let quit = NSMenuItem(title: "Stop GlowCursor", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
         menu.addItem(quit)
+    }
+
+    /// Submenu "Spotlight": Stijl, Formaat, Rand, Dim-sterkte, Volg cursor + hint.
+    func makeSpotlightSubmenuItem() -> NSMenuItem {
+        let sub = NSMenu()
+
+        let styleMenu = NSMenu()
+        for (title, style) in [("Dim", SpotlightStyle.dim), ("Matglas", .frosted)] {
+            let item = NSMenuItem(title: title, action: #selector(pickSpotlightStyle(_:)), keyEquivalent: "")
+            item.target = self
+            item.representedObject = style.rawValue
+            item.state = (style == state.spotlightStyle) ? .on : .off
+            styleMenu.addItem(item)
+        }
+        sub.addItem(Self.submenuItem("Stijl", styleMenu))
+
+        let sizeMenu = NSMenu()
+        for preset in SpotlightPreset.allCases {
+            let s = preset.size
+            let item = NSMenuItem(title: "\(preset.rawValue) — \(Int(s.width))×\(Int(s.height)) pt",
+                                  action: #selector(pickSpotlightPreset(_:)), keyEquivalent: "")
+            item.target = self
+            item.representedObject = preset.rawValue
+            item.state = (state.spotlightSize == s) ? .on : .off
+            sizeMenu.addItem(item)
+        }
+        sub.addItem(Self.submenuItem("Formaat", sizeMenu))
+
+        sub.addItem(toggleItem("Rand", on: state.spotlightBorderEnabled, action: #selector(toggleSpotlightBorder)))
+
+        let dimMenu = NSMenu()
+        for level in SpotlightGeometry.dimLevels {
+            let item = NSMenuItem(title: level.name, action: #selector(pickDim(_:)), keyEquivalent: "")
+            item.target = self
+            item.representedObject = NSNumber(value: Double(level.opacity))
+            item.state = (level.opacity == state.dimOpacity) ? .on : .off
+            dimMenu.addItem(item)
+        }
+        sub.addItem(Self.submenuItem("Dim-sterkte", dimMenu))
+
+        sub.addItem(.separator())
+        sub.addItem(toggleItem("Volg cursor", on: state.spotlightMode == .follow, action: #selector(followCursor)))
+        let hint = NSMenuItem(title: "Formaat fijnregelen: ⌃⌥⇧ + pijltjes", action: nil, keyEquivalent: "")
+        hint.isEnabled = false
+        sub.addItem(hint)
+
+        return Self.submenuItem("Spotlight", sub)
+    }
+
+    private static func submenuItem(_ title: String, _ menu: NSMenu) -> NSMenuItem {
+        let item = NSMenuItem(title: title, action: nil, keyEquivalent: "")
+        item.submenu = menu
+        return item
     }
 
     /// Alleen `.enabled` telt als "aan"; `.requiresApproval` wacht nog op de gebruiker.
@@ -122,6 +165,26 @@ final class MenuBarController: NSObject, NSMenuDelegate {
 
     @objc private func pickDim(_ sender: NSMenuItem) {
         if let n = sender.representedObject as? NSNumber { state.dimOpacity = CGFloat(n.doubleValue) }
+    }
+
+    @objc private func pickSpotlightStyle(_ sender: NSMenuItem) {
+        if let raw = sender.representedObject as? String, let style = SpotlightStyle(rawValue: raw) {
+            state.spotlightStyle = style
+        }
+    }
+
+    @objc private func pickSpotlightPreset(_ sender: NSMenuItem) {
+        if let raw = sender.representedObject as? String, let preset = SpotlightPreset(rawValue: raw) {
+            state.spotlightSize = preset.size
+        }
+    }
+
+    @objc private func toggleSpotlightBorder() { state.spotlightBorderEnabled.toggle() }
+
+    @objc private func followCursor() {
+        state.pinnedRect = nil
+        state.pinnedScreenID = nil
+        state.spotlightMode = .follow
     }
 
     @objc private func toggleLoginItem() {
