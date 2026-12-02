@@ -55,6 +55,7 @@ final class MenuBarController: NSObject, NSMenuDelegate {
         let sizeItem = NSMenuItem(title: "Ringmaat", action: nil, keyEquivalent: "")
         sizeItem.submenu = sizeMenu
         menu.addItem(sizeItem)
+        menu.addItem(toggleItem("Contrastrand", on: state.contrastRimEnabled, action: #selector(toggleContrastRim)))
 
         let dimMenu = NSMenu()
         for (label, value) in [("Licht", 0.35), ("Middel", 0.55), ("Sterk", 0.75)] {
@@ -100,6 +101,7 @@ final class MenuBarController: NSObject, NSMenuDelegate {
 
     @objc private func toggleRing() { state.ringEnabled.toggle() }
     @objc private func toggleSpotlight() { state.spotlightEnabled.toggle() }
+    @objc private func toggleContrastRim() { state.contrastRimEnabled.toggle() }
     @objc private func toggleDraw() { state.drawModeEnabled.toggle() }
 
     private static func swatch(_ color: NSColor) -> NSImage {

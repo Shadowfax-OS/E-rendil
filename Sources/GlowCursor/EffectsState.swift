@@ -20,6 +20,7 @@ final class EffectsState {
         } else {
             ringSize = .M
         }
+        contrastRimEnabled = defaults.object(forKey: "contrastRimEnabled") as? Bool ?? true
         dimOpacity = CGFloat(defaults.object(forKey: "dimOpacity") as? Double ?? 0.55)
         if let stored = defaults.string(forKey: "colorName") {
             let migrated = NeonPalette.migrate(legacyName: stored)
@@ -36,6 +37,9 @@ final class EffectsState {
 
     var ringSize: RingSize {
         didSet { defaults.set(ringSize.rawValue, forKey: "ringSize"); notify() }
+    }
+    var contrastRimEnabled: Bool {
+        didSet { defaults.set(contrastRimEnabled, forKey: "contrastRimEnabled"); notify() }
     }
     var dimOpacity: CGFloat {
         didSet { defaults.set(Double(dimOpacity), forKey: "dimOpacity"); notify() }

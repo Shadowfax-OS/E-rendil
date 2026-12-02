@@ -109,6 +109,7 @@ final class OverlayController: NSObject {
             b.spotlightHost.isHidden = !state.spotlightEnabled
             b.ringHost.isHidden = !state.ringEnabled
             b.spotlightLayer.dimOpacity = state.dimOpacity
+            b.ringLayer.configure(size: state.ringSize, color: state.color, contrastRim: state.contrastRimEnabled)
         }
 
         if state.drawModeEnabled, !didPushCrosshair {
@@ -150,8 +151,7 @@ final class OverlayController: NSObject {
             if let target, b.screenID == target.id {
                 local = CoordinateMapper.toLocal(global, in: target)
             }
-            b.ringLayer.update(center: Self.layerCenter(cursorLocal: local, effectEnabled: state.ringEnabled),
-                               diameter: state.ringSize.diameter, color: state.color)
+            b.ringLayer.move(to: Self.layerCenter(cursorLocal: local, effectEnabled: state.ringEnabled))
             b.spotlightLayer.update(holeCenter: Self.layerCenter(cursorLocal: local, effectEnabled: state.spotlightEnabled))
         }
     }
