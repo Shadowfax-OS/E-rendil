@@ -1,0 +1,42 @@
+{
+  "ringSizes": [
+    { "id": "S",  "diameter": 60,  "lineWidth": 3, "glowRadius": 8  },
+    { "id": "M",  "diameter": 90,  "lineWidth": 4, "glowRadius": 12 },
+    { "id": "L",  "diameter": 130, "lineWidth": 5, "glowRadius": 16 },
+    { "id": "XL", "diameter": 180, "lineWidth": 6, "glowRadius": 20 }
+  ],
+  "defaultRingSize": "M",
+  "palette": [
+    { "name": "Neon Oranje",       "hex": "#FF7A00" },
+    { "name": "Neon Roze",         "hex": "#FF2EC4" },
+    { "name": "Cyber Cyaan",       "hex": "#00E5FF" },
+    { "name": "Lime",              "hex": "#A6FF00" },
+    { "name": "Elektrisch Blauw",  "hex": "#2F6BFF" },
+    { "name": "Laser Rood",        "hex": "#FF1F3D" },
+    { "name": "Neon Geel",         "hex": "#FFE81A" },
+    { "name": "Ultraviolet",       "hex": "#9D4DFF" }
+  ],
+  "defaultColor": "Neon Oranje",
+  "legacyColorMap": {
+    "Oranje": "Neon Oranje", "Rood": "Laser Rood", "Geel": "Neon Geel",
+    "Groen": "Lime", "Blauw": "Elektrisch Blauw", "Roze": "Neon Roze"
+  },
+  "clickPulse": {
+    "durationMs": 380, "startScale": 0.6, "endScale": 1.9,
+    "startOpacity": 1.0, "endOpacity": 0.0, "easing": "easeOutCubic",
+    "rightClickRings": 2, "rightClickRingGapMs": 90
+  },
+  "spotlight": {
+    "presets": [
+      { "id": "Klein",  "width": 360,  "height": 220 },
+      { "id": "Middel", "width": 560,  "height": 340 },
+      { "id": "Groot",  "width": 800,  "height": 450 },
+      { "id": "Breed",  "width": 1100, "height": 240 }
+    ],
+    "defaultPreset": "Middel",
+    "resizeStep": 40, "minWidth": 120, "minHeight": 80,
+    "cornerRadius": 14, "borderWidth": 1.5, "borderOpacity": 0.6,
+    "dimLevels": { "Licht": 0.35, "Middel": 0.55, "Sterk": 0.75 },
+    "frostedDim": 0.20
+  }
+}
