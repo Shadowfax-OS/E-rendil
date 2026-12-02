@@ -117,7 +117,12 @@ final class MenuBarController: NSObject, NSMenuDelegate {
         sub.addItem(Self.submenuItem("Dim-sterkte", dimMenu))
 
         sub.addItem(.separator())
-        sub.addItem(toggleItem("Volg cursor", on: state.spotlightMode == .follow, action: #selector(followCursor)))
+        sub.addItem(toggleItem("Volg cursor",
+                               on: !state.isPickingRegion
+                                   && OverlayController.spotlightFollowsCursor(mode: state.spotlightMode,
+                                                                               pinnedRect: state.pinnedRect),
+                               action: #selector(followCursor)))
+        sub.addItem(toggleItem("Gebied kiezen…  (⌃⌥A)", on: state.isPickingRegion, action: #selector(pickRegion)))
         let hint = NSMenuItem(title: "Formaat fijnregelen: ⌃⌥⇧ + pijltjes", action: nil, keyEquivalent: "")
         hint.isEnabled = false
         sub.addItem(hint)
@@ -181,7 +186,13 @@ final class MenuBarController: NSObject, NSMenuDelegate {
 
     @objc private func toggleSpotlightBorder() { state.spotlightBorderEnabled.toggle() }
 
+    @objc private func pickRegion() {
+        state.spotlightEnabled = true
+        state.isPickingRegion = true
+    }
+
     @objc private func followCursor() {
+        state.isPickingRegion = false
         state.pinnedRect = nil
         state.pinnedScreenID = nil
         state.spotlightMode = .follow

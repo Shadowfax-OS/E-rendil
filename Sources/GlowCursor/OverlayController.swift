@@ -14,7 +14,10 @@ final class OverlayController: NSObject {
         let ringLayer: RingLayer
         let ringHost: PassthroughHostView
         let annotationView: AnnotationView
+        let regionPicker: RegionPickerView
     }
+
+    enum EscapeAction { case cancelPicking, resetAll }
 
     private let state: EffectsState
     private let store: StrokeStore
@@ -22,6 +25,8 @@ final class OverlayController: NSObject {
     private var bundles: [PanelBundle] = []
     private var didPushCrosshair = false
     private var clickDetector = ClickEdgeDetector()
+    /// Live voorbeeldgat tijdens het slepen van "Gebied kiezen" (lokale coördinaten).
+    private var pickPreview: (screenID: ScreenID, rect: CGRect?)?
 
     /// Gemeld telkens als de "is er een effect actief"-status kan zijn veranderd.
     /// AppDelegate koppelt dit aan het dynamisch afvangen van de bare-ESC hotkey.
@@ -39,9 +44,41 @@ final class OverlayController: NSObject {
     func makeAnnotationView(screenID: ScreenID) -> AnnotationView {
         let view = AnnotationView(screenID: screenID, store: store, state: state)
         view.onEscape = { [weak self] in
-            self?.resetAll()
+            self?.handleEscape()
         }
         return view
+    }
+
+    func makeRegionPickerView(screenID: ScreenID) -> RegionPickerView {
+        let view = RegionPickerView(screenID: screenID)
+        view.onEscape = { [weak self] in self?.handleEscape() }
+        view.onDragChanged = { [weak self] id, rect in
+            self?.pickPreview = (id, rect)
+            self?.refreshSpotlight()
+        }
+        view.onDragEnded = { [weak self] id, rect in
+            guard let self else { return }
+            if !state.finishPick(rect: rect, screenID: id) {
+                pickPreview = nil // te klein: blijf kiezen, probeer opnieuw
+                refreshSpotlight()
+            }
+        }
+        return view
+    }
+
+    /// Pure: ESC tijdens gebied kiezen annuleert alleen dat; anders de volledige paniekknop.
+    static func escapeAction(isPickingRegion: Bool) -> EscapeAction {
+        isPickingRegion ? .cancelPicking : .resetAll
+    }
+
+    func handleEscape() {
+        switch Self.escapeAction(isPickingRegion: state.isPickingRegion) {
+        case .cancelPicking:
+            pickPreview = nil
+            state.isPickingRegion = false
+        case .resetAll:
+            resetAll()
+        }
     }
 
     func rebuildPanels() {
@@ -84,6 +121,11 @@ final class OverlayController: NSObject {
             annotationView.autoresizingMask = [.width, .height]
             container.addSubview(annotationView)
 
+            let regionPicker = makeRegionPickerView(screenID: screenID)
+            regionPicker.frame = container.bounds
+            regionPicker.autoresizingMask = [.width, .height]
+            container.addSubview(regionPicker)
+
             let pulseLayer = PulseLayer()
             pulseLayer.frame = container.bounds
             pulseLayer.contentsScale = screen.backingScaleFactor
@@ -109,7 +151,7 @@ final class OverlayController: NSObject {
                                        borderLayer: borderLayer, borderHost: borderHost,
                                        pulseLayer: pulseLayer, pulseHost: pulseHost,
                                        ringLayer: ringLayer, ringHost: ringHost,
-                                       annotationView: annotationView))
+                                       annotationView: annotationView, regionPicker: regionPicker))
         }
         syncFromState()
     }
@@ -123,6 +165,11 @@ final class OverlayController: NSObject {
         state.ringEnabled = false
         state.spotlightEnabled = false
         state.drawModeEnabled = false
+        state.isPickingRegion = false
+        state.spotlightMode = .follow
+        state.pinnedRect = nil
+        state.pinnedScreenID = nil
+        pickPreview = nil
         store.clearAll()
         redrawAnnotations()
     }
@@ -136,11 +183,14 @@ final class OverlayController: NSObject {
             tracker.stop()
         }
 
+        if !state.isPickingRegion { pickPreview = nil }
+        let interactive = state.drawModeEnabled || state.isPickingRegion
         for b in bundles {
-            b.panel.ignoresMouseEvents = !state.drawModeEnabled
-            b.panel.allowsKey = state.drawModeEnabled
-            b.panel.acceptsMouseMovedEvents = state.drawModeEnabled
+            b.panel.ignoresMouseEvents = !interactive
+            b.panel.allowsKey = interactive
+            b.panel.acceptsMouseMovedEvents = interactive
             b.annotationView.isDrawModeActive = state.drawModeEnabled
+            b.regionPicker.isActive = state.isPickingRegion
             let vis = Self.spotlightVisibility(enabled: state.spotlightEnabled, style: state.spotlightStyle,
                                                border: state.spotlightBorderEnabled)
             b.spotlightHost.isHidden = !vis.dim
@@ -152,27 +202,34 @@ final class OverlayController: NSObject {
             b.ringLayer.configure(size: state.ringSize, color: state.color, contrastRim: state.contrastRimEnabled)
         }
 
-        if state.drawModeEnabled, !didPushCrosshair {
+        if interactive, !didPushCrosshair {
             NSCursor.crosshair.push()
             didPushCrosshair = true
-        } else if !state.drawModeEnabled, didPushCrosshair {
+        } else if !interactive, didPushCrosshair {
             NSCursor.pop()
             didPushCrosshair = false
         }
 
         applyCursorPosition(NSEvent.mouseLocation, includeSpotlight: true)
-        if state.drawModeEnabled { makeKeyPanelOnMainScreen() }
+        if interactive { makeKeyPanel(preferMouse: state.isPickingRegion) }
         redrawAnnotations()
         onActiveEffectsChanged?(state.anyEffectActive)
     }
 
-    private func makeKeyPanelOnMainScreen() {
+    /// Maakt een panel key: bij kiezen het panel onder de muis, anders (of als terugval) het hoofdscherm.
+    private func makeKeyPanel(preferMouse: Bool) {
         let mainNumber = (NSScreen.main?.deviceDescription[NSDeviceDescriptionKey("NSScreenNumber")] as? NSNumber)
             .map { ScreenID(truncating: $0) }
-        let bundle = bundles.first(where: { $0.screenID == mainNumber }) ?? bundles.first
+        let mouse = NSEvent.mouseLocation
+        let underMouse = preferMouse ? bundles.first(where: { $0.panel.frame.contains(mouse) }) : nil
+        let bundle = underMouse ?? bundles.first(where: { $0.screenID == mainNumber }) ?? bundles.first
         guard let bundle else { return }
         bundle.panel.makeKey()
-        bundle.panel.makeFirstResponder(bundle.annotationView)
+        bundle.panel.makeFirstResponder(state.isPickingRegion ? bundle.regionPicker : bundle.annotationView)
+    }
+
+    private func refreshSpotlight() {
+        applyCursorPosition(NSEvent.mouseLocation, includeSpotlight: true)
     }
 
     /// Pure core: middelpunt voor de ring-/spotlight-laag. `nil` = laag verbergen —
@@ -187,9 +244,16 @@ final class OverlayController: NSObject {
     /// op een ander scherm, of in `.pinned` is dit niet het vastgezette scherm: volledig dimmen).
     /// `.pinned` zonder rect valt terug op `.follow`.
     static func spotlightHole(screenID: ScreenID, cursorLocal: CGPoint?, enabled: Bool, mode: SpotlightMode,
-                              size: CGSize, pinnedRect: CGRect?, pinnedScreenID: ScreenID?) -> CGRect? {
+                              size: CGSize, pinnedRect: CGRect?, pinnedScreenID: ScreenID?,
+                              picking: Bool = false,
+                              pickPreview: (screenID: ScreenID, rect: CGRect?)? = nil) -> CGRect? {
         guard enabled else { return nil }
-        if mode == .pinned, let pinnedRect {
+        if picking {
+            // Tijdens kiezen: alleen het live voorbeeld; verder volledig dimmen.
+            guard let pickPreview, pickPreview.screenID == screenID else { return nil }
+            return pickPreview.rect
+        }
+        if !spotlightFollowsCursor(mode: mode, pinnedRect: pinnedRect), let pinnedRect {
             return screenID == pinnedScreenID ? pinnedRect : nil
         }
         return cursorLocal.map { SpotlightGeometry.rect(centeredOn: $0, size: size) }
@@ -201,14 +265,15 @@ final class OverlayController: NSObject {
         (dim: enabled && style == .dim, frosted: enabled && style == .frosted, border: enabled && border)
     }
 
-    /// Volgt het gat de cursor? Alleen dan raakt de per-frame tick de spotlight-lagen.
-    private var spotlightFollowsCursor: Bool {
-        state.spotlightMode == .follow || state.pinnedRect == nil
+    /// Volgt het gat de cursor? `.pinned` zonder rect valt terug op volgen.
+    static func spotlightFollowsCursor(mode: SpotlightMode, pinnedRect: CGRect?) -> Bool {
+        mode == .follow || pinnedRect == nil
     }
 
-    /// Pulsen alleen als klikpuls aan staat en er niet getekend wordt.
-    static func shouldPlayPulse(clickPulseEnabled: Bool, drawModeEnabled: Bool) -> Bool {
-        clickPulseEnabled && !drawModeEnabled
+    /// Pulsen alleen als klikpuls aan staat en er niet getekend of gekozen wordt.
+    static func shouldPlayPulse(clickPulseEnabled: Bool, drawModeEnabled: Bool,
+                                isPickingRegion: Bool = false) -> Bool {
+        clickPulseEnabled && !drawModeEnabled && !isPickingRegion
     }
 
     private func playPulses(for clicks: [ClickEdgeDetector.Click], at global: CGPoint) {
@@ -241,7 +306,8 @@ final class OverlayController: NSObject {
     private func applySpotlight(to b: PanelBundle, cursorLocal: CGPoint?) {
         let hole = Self.spotlightHole(screenID: b.screenID, cursorLocal: cursorLocal, enabled: state.spotlightEnabled,
                                       mode: state.spotlightMode, size: state.spotlightSize,
-                                      pinnedRect: state.pinnedRect, pinnedScreenID: state.pinnedScreenID)
+                                      pinnedRect: state.pinnedRect, pinnedScreenID: state.pinnedScreenID,
+                                      picking: state.isPickingRegion, pickPreview: pickPreview)
         let vis = Self.spotlightVisibility(enabled: state.spotlightEnabled, style: state.spotlightStyle,
                                            border: state.spotlightBorderEnabled)
         if vis.dim { b.spotlightLayer.update(hole: hole) }
@@ -256,11 +322,13 @@ extension OverlayController: EffectsStateDelegate {
 
 extension OverlayController: CursorTrackerDelegate {
     func cursorTracker(_ tracker: CursorTracker, didMoveTo globalPoint: CGPoint, pressedButtons: Int) {
-        let spotlightTick = state.spotlightEnabled && spotlightFollowsCursor
+        let spotlightTick = state.spotlightEnabled && !state.isPickingRegion
+            && Self.spotlightFollowsCursor(mode: state.spotlightMode, pinnedRect: state.pinnedRect)
         if state.ringEnabled || spotlightTick { applyCursorPosition(globalPoint, includeSpotlight: spotlightTick) }
         let clicks = clickDetector.feed(pressedButtons: pressedButtons)
         if !clicks.isEmpty,
-           Self.shouldPlayPulse(clickPulseEnabled: state.clickPulseEnabled, drawModeEnabled: state.drawModeEnabled) {
+           Self.shouldPlayPulse(clickPulseEnabled: state.clickPulseEnabled, drawModeEnabled: state.drawModeEnabled,
+                                  isPickingRegion: state.isPickingRegion) {
             playPulses(for: clicks, at: globalPoint)
         }
     }

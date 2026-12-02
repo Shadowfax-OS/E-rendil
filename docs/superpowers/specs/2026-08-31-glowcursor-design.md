@@ -1,3 +1,5 @@
+> Opgevolgd door v2: docs/superpowers/specs/2026-12-02-glowcursor-v2-design.md
+
 # GlowCursor — ontwerpspecificatie
 
 **Datum:** 2026-08-31

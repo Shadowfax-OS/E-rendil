@@ -37,8 +37,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 guard let screen else { return }
                 state.spotlightSize = EffectsState.spotlightSize(after: action, size: state.spotlightSize,
                                                                  screen: screen.frame.size)
+            case .pickSpotlightRegion:
+                state.spotlightEnabled = true
+                state.isPickingRegion = true
             case .resetAll:
-                controller.resetAll()
+                controller.handleEscape()
             }
         }
         hotKeys.registerAll()

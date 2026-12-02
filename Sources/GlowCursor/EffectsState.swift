@@ -43,8 +43,43 @@ final class EffectsState {
     }
 
     var ringEnabled = false { didSet { notify() } }
-    var spotlightEnabled = false { didSet { notify() } }
-    var drawModeEnabled = false { didSet { notify() } }
+    /// Spotlight uit (via elk pad) ruimt het vastgezette gebied en het kiezen op.
+    var spotlightEnabled = false {
+        didSet {
+            if !spotlightEnabled {
+                isPickingRegion = false
+                spotlightMode = .follow
+                pinnedRect = nil
+                pinnedScreenID = nil
+            }
+            notify()
+        }
+    }
+    /// Tekenmodus en gebied kiezen sluiten elkaar uit (elke kant zet de andere uit; geen recursie).
+    var drawModeEnabled = false {
+        didSet {
+            if drawModeEnabled, isPickingRegion { isPickingRegion = false }
+            notify()
+        }
+    }
+    /// Gebied kiezen voor de vastgezette spotlight. Niet persistent.
+    var isPickingRegion = false {
+        didSet {
+            if isPickingRegion, drawModeEnabled { drawModeEnabled = false }
+            notify()
+        }
+    }
+
+    /// Verwerkt het einde van een sleepgebaar. `rect == nil` (te klein): blijf kiezen, geef false.
+    @discardableResult
+    func finishPick(rect: CGRect?, screenID: ScreenID) -> Bool {
+        guard let rect else { return false }
+        pinnedRect = rect
+        pinnedScreenID = screenID
+        spotlightMode = .pinned
+        isPickingRegion = false
+        return true
+    }
 
     var ringSize: RingSize {
         didSet { defaults.set(ringSize.rawValue, forKey: "ringSize"); notify() }
