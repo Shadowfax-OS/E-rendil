@@ -58,11 +58,12 @@ final class PulseLayer: CALayer {
             a.timingFunction = timing
             return a
         }
-        group.add(animation("transform.scale", from: Self.startScale, to: Self.endScale), forKey: "pulseScale")
+        // Vóór de eerste add, zodat alle animaties van deze transactie meetellen.
         CATransaction.setCompletionBlock { [weak self, weak group] in
             guard let self, let group else { return }
             self.removePulse(group)
         }
+        group.add(animation("transform.scale", from: Self.startScale, to: Self.endScale), forKey: "pulseScale")
         group.add(animation("opacity", from: Self.startOpacity, to: Self.endOpacity), forKey: "pulseOpacity")
 
         CATransaction.commit()

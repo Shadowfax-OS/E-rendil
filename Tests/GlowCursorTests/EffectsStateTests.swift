@@ -112,3 +112,18 @@ private final class Spy: EffectsStateDelegate {
     s.clickPulseEnabled = true
     #expect(s.anyEffectActive == false)
 }
+
+@Test func nonFiniteStoredSpotlightSizeFallsBackToDefault() {
+    let preset = SpotlightPreset.defaultPreset.size
+    for (w, h) in [(Double.nan, 300.0), (400.0, Double.nan), (Double.infinity, 300.0), (400.0, -Double.infinity)] {
+        let d = freshDefaults()
+        d.set(w, forKey: "spotlightWidth"); d.set(h, forKey: "spotlightHeight")
+        #expect(EffectsState(defaults: d).spotlightSize == preset)
+    }
+}
+
+@Test func halfStoredSpotlightSizeFallsBackToDefault() {
+    let d = freshDefaults()
+    d.set(300.0, forKey: "spotlightHeight")
+    #expect(EffectsState(defaults: d).spotlightSize == SpotlightPreset.defaultPreset.size)
+}

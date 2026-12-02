@@ -45,7 +45,10 @@ enum NeonPalette {
 
     /// Ringkern: 70% wit + 30% kleur, componentsgewijs in Display P3.
     static func coreColor(for color: NSColor) -> NSColor {
-        let c = color.usingColorSpace(.displayP3) ?? color
+        // Patroon-/andere niet-RGB-kleuren hebben geen redComponent (ObjC-exceptie): val terug op sRGB, dan op de default.
+        let c = color.usingColorSpace(.displayP3)
+            ?? color.usingColorSpace(.sRGB)?.usingColorSpace(.displayP3)
+            ?? Self.color(named: defaultName)
         return NSColor(displayP3Red: 0.7 + 0.3 * c.redComponent,
                        green: 0.7 + 0.3 * c.greenComponent,
                        blue: 0.7 + 0.3 * c.blueComponent,

@@ -25,7 +25,8 @@ final class EffectsState {
         dimOpacity = CGFloat(defaults.object(forKey: "dimOpacity") as? Double ?? 0.55)
         let preset = SpotlightPreset.defaultPreset.size
         if let w = defaults.object(forKey: "spotlightWidth") as? Double,
-           let h = defaults.object(forKey: "spotlightHeight") as? Double {
+           let h = defaults.object(forKey: "spotlightHeight") as? Double,
+           w.isFinite, h.isFinite {
             spotlightSize = CGSize(width: max(CGFloat(w), SpotlightGeometry.minSize.width),
                                    height: max(CGFloat(h), SpotlightGeometry.minSize.height))
         } else {

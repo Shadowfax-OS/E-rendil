@@ -56,3 +56,16 @@ import AppKit
     #expect(abs(core.blueComponent - 0.7) < 0.001)
     #expect(core.alphaComponent == 1)
 }
+
+@Test func coreColorSurvivesNonRGBColors() {
+    let pattern = NSColor(patternImage: NSImage(size: NSSize(width: 2, height: 2)))
+    for color in [pattern, NSColor.windowBackgroundColor] {
+        let core = NeonPalette.coreColor(for: color).usingColorSpace(.displayP3)
+        #expect(core != nil)
+        #expect(core?.alphaComponent == 1)
+    }
+    // Patroonkleur valt terug op de standaardkleur.
+    let fallback = NeonPalette.coreColor(for: pattern).usingColorSpace(.displayP3)!
+    let expected = NeonPalette.coreColor(for: NeonPalette.color(named: NeonPalette.defaultName)).usingColorSpace(.displayP3)!
+    #expect(abs(fallback.redComponent - expected.redComponent) < 0.001)
+}
