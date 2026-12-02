@@ -1,7 +1,7 @@
 # GlowCursor v2 — ontwerpspecificatie
 
 **Datum:** 2026-12-02
-**Status:** akkoord 2026-12-02 — alleen B5 hangt nog af van Taak 0
+**Status:** akkoord 2026-12-02 — spike-resultaten mac in `docs/superpowers/notes/2026-12-spike-results.md`
 **Bouwt voort op:** `docs/superpowers/specs/2026-08-31-glowcursor-design.md` (v1). Alles wat hier niet
 genoemd wordt, blijft zoals in v1 (ESC-paniekknop, tekenmodus, menubar, schermdeling-beperking).
 
@@ -13,7 +13,7 @@ genoemd wordt, blijft zoals in v1 (ESC-paniekknop, tekenmodus, menubar, schermde
 | B2 | "Translucent" buiten de spotlight: dimmen of matglas (blur)? | ✅ **Besloten:** macOS `Dim` (default) + `Matglas`; Windows alleen `Dim` (zie §6.6). |
 | B3 | Windows-techstack | ✅ **Besloten:** **C# / .NET 10 (LTS) + Win32 P/Invoke**, WinForms alleen voor tray-icoon en message loop. Aparte native port, geen gedeelde UI-code. Pure kern in een eigen `net10.0`-project, zodat de tests ook op de Mac draaien (§7.2). |
 | B4 | Windows-sneltoetsen | ✅ **Besloten:** **Win+Alt+letter** (zie §7.4). Raycast blijft de losse Win-tik houden; Windows houdt Win+letter. Geen keyboard-hook nodig. |
-| B5 | Klikdetectie | **Polling** (nul permissies, past bij v1). Alleen als de spike (Taak 0) gemiste trackpad-taps laat zien: macOS `NSEvent.addGlobalMonitorForEvents(.leftMouseDown)`, Windows `WH_MOUSE_LL`. |
+| B5 | Klikdetectie | ✅ **Besloten (mac, Spike A):** **Polling** (nul permissies, past bij v1); Windows volgt na Spike C. Alleen als de spike (Taak 0) gemiste trackpad-taps laat zien: macOS `NSEvent.addGlobalMonitorForEvents(.leftMouseDown)`, Windows `WH_MOUSE_LL`. |
 | B6 | Is de HP ProBook een werklaptop met beheer? | ✅ **Werklaptop, maar** zelf software installeren (o.a. Claude en Raycast) lukt zonder vragen → installatie per gebruiker in `%LOCALAPPDATA%` is in orde. Geen hooks op het toetsenbord, dus weinig kans op meldingen van de beveiligingssoftware. |
 
 ## 1. Doel v2
