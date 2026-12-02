@@ -30,6 +30,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 store.clearAll()
                 controller.redrawAnnotations()
             case .cycleRingSize: state.ringSize = state.ringSize.next
+            case .toggleClickPulse: state.clickPulseEnabled.toggle()
             case .resetAll:
                 controller.resetAll()
             }

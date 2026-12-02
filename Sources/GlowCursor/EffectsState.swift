@@ -21,6 +21,7 @@ final class EffectsState {
             ringSize = .M
         }
         contrastRimEnabled = defaults.object(forKey: "contrastRimEnabled") as? Bool ?? true
+        clickPulseEnabled = defaults.object(forKey: "clickPulseEnabled") as? Bool ?? true
         dimOpacity = CGFloat(defaults.object(forKey: "dimOpacity") as? Double ?? 0.55)
         if let stored = defaults.string(forKey: "colorName") {
             let migrated = NeonPalette.migrate(legacyName: stored)
@@ -40,6 +41,9 @@ final class EffectsState {
     }
     var contrastRimEnabled: Bool {
         didSet { defaults.set(contrastRimEnabled, forKey: "contrastRimEnabled"); notify() }
+    }
+    var clickPulseEnabled: Bool {
+        didSet { defaults.set(clickPulseEnabled, forKey: "clickPulseEnabled"); notify() }
     }
     var dimOpacity: CGFloat {
         didSet { defaults.set(Double(dimOpacity), forKey: "dimOpacity"); notify() }

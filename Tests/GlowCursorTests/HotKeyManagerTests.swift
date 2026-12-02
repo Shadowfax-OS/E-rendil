@@ -30,12 +30,14 @@ private let chordedActions = HotKeyAction.allCases.filter { $0 != .resetAll }
     #expect(code(.undoStroke) == 0x06)      // Z
     #expect(code(.clearStrokes) == 0x08)    // C
     #expect(code(.cycleRingSize) == 0x0F)   // R
+    #expect(code(.toggleClickPulse) == 0x23) // P
 }
 
 @Test func idMappingRoundTrips() {
     #expect(HotKeyManager.action(forID: 1) == .toggleRing)
     #expect(HotKeyManager.action(forID: 5) == .clearStrokes)
     #expect(HotKeyManager.action(forID: 6) == .cycleRingSize)
+    #expect(HotKeyManager.action(forID: 7) == .toggleClickPulse)
     #expect(HotKeyManager.action(forID: 0) == nil)
     #expect(HotKeyManager.action(forID: 99) == nil)
 }

@@ -2,7 +2,7 @@ import AppKit
 import QuartzCore
 
 protocol CursorTrackerDelegate: AnyObject {
-    func cursorTracker(_ tracker: CursorTracker, didMoveTo globalPoint: CGPoint)
+    func cursorTracker(_ tracker: CursorTracker, didMoveTo globalPoint: CGPoint, pressedButtons: Int)
 }
 
 final class CursorTracker {
@@ -26,6 +26,7 @@ final class CursorTracker {
     }
 
     @objc private func tick(_ link: CADisplayLink) {
-        delegate?.cursorTracker(self, didMoveTo: NSEvent.mouseLocation)
+        delegate?.cursorTracker(self, didMoveTo: NSEvent.mouseLocation,
+                                pressedButtons: Int(NSEvent.pressedMouseButtons))
     }
 }

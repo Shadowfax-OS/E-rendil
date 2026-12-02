@@ -98,3 +98,17 @@ private final class Spy: EffectsStateDelegate {
     s.dimOpacity = 0.75
     #expect(s.anyEffectActive == false)
 }
+
+@Test func clickPulseDefaultsOnAndPersists() {
+    let d = freshDefaults()
+    let s1 = EffectsState(defaults: d)
+    #expect(s1.clickPulseEnabled == true)
+    s1.clickPulseEnabled = false
+    #expect(EffectsState(defaults: d).clickPulseEnabled == false)
+}
+
+@Test func anyEffectActiveIgnoresClickPulse() {
+    let s = EffectsState(defaults: freshDefaults())
+    s.clickPulseEnabled = true
+    #expect(s.anyEffectActive == false)
+}

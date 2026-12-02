@@ -46,3 +46,17 @@ private func number(_ v: Any?) -> Double { (v as? NSNumber)?.doubleValue ?? .nan
     }
     #expect(map == NeonPalette.legacyColorMap)
 }
+
+@Test func tokensClickPulseMatches() throws {
+    let tokens = try loadTokens()
+    let p = try #require(tokens["clickPulse"] as? [String: Any])
+    #expect(number(p["durationMs"]) / 1000 == PulseLayer.duration)
+    #expect(number(p["startScale"]) == Double(PulseLayer.startScale))
+    #expect(number(p["endScale"]) == Double(PulseLayer.endScale))
+    #expect(number(p["startOpacity"]) == Double(PulseLayer.startOpacity))
+    #expect(number(p["endOpacity"]) == Double(PulseLayer.endOpacity))
+    #expect(Int(number(p["rightClickRings"])) == PulseLayer.rightClickRings)
+    #expect(number(p["rightClickRingGapMs"]) / 1000 == PulseLayer.rightClickRingGap)
+    #expect(p["easing"] as? String == "easeOutCubic")
+    #expect(PulseLayer.easeOutCubic == [0.33, 1, 0.68, 1])
+}

@@ -87,3 +87,13 @@ private func makeController() -> (EffectsState, StrokeStore, OverlayController) 
 
     #expect(last == false)
 }
+
+@Test @MainActor func resetAllLeavesClickPulseUntouched() {
+    let (state, _, controller) = makeController()
+    state.clickPulseEnabled = false
+    controller.resetAll()
+    #expect(state.clickPulseEnabled == false)
+    state.clickPulseEnabled = true
+    controller.resetAll()
+    #expect(state.clickPulseEnabled == true)
+}

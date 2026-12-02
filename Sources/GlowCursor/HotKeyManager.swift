@@ -3,7 +3,7 @@ import Foundation
 import os.log
 
 enum HotKeyAction: CaseIterable, Hashable, Equatable {
-    case toggleRing, toggleSpotlight, toggleDrawMode, undoStroke, clearStrokes, cycleRingSize
+    case toggleRing, toggleSpotlight, toggleDrawMode, undoStroke, clearStrokes, cycleRingSize, toggleClickPulse
     /// Paniekknop: alle effecten uit en annotaties wissen. Niet chorded — via bare ESC,
     /// en alleen afgevangen zolang er een effect actief is (zie `setEscapeActive`).
     case resetAll
@@ -24,6 +24,7 @@ final class HotKeyManager {
         (.undoStroke, UInt32(kVK_ANSI_Z), UInt32(controlKey | optionKey)),
         (.clearStrokes, UInt32(kVK_ANSI_C), UInt32(controlKey | optionKey)),
         (.cycleRingSize, UInt32(kVK_ANSI_R), UInt32(controlKey | optionKey)),
+        (.toggleClickPulse, UInt32(kVK_ANSI_P), UInt32(controlKey | optionKey)),
     ]
 
     static func action(forID id: UInt32) -> HotKeyAction? {

@@ -30,6 +30,7 @@ final class MenuBarController: NSObject, NSMenuDelegate {
         menu.addItem(toggleItem("Highlight-ring  (⌃⌥H)", on: state.ringEnabled, action: #selector(toggleRing)))
         menu.addItem(toggleItem("Spotlight  (⌃⌥S)", on: state.spotlightEnabled, action: #selector(toggleSpotlight)))
         menu.addItem(toggleItem("Tekenmodus  (⌃⌥D)", on: state.drawModeEnabled, action: #selector(toggleDraw)))
+        menu.addItem(toggleItem("Klikpuls  (⌃⌥P)", on: state.clickPulseEnabled, action: #selector(toggleClickPulse)))
         menu.addItem(.separator())
 
         let colorMenu = NSMenu()
@@ -102,6 +103,7 @@ final class MenuBarController: NSObject, NSMenuDelegate {
     @objc private func toggleRing() { state.ringEnabled.toggle() }
     @objc private func toggleSpotlight() { state.spotlightEnabled.toggle() }
     @objc private func toggleContrastRim() { state.contrastRimEnabled.toggle() }
+    @objc private func toggleClickPulse() { state.clickPulseEnabled.toggle() }
     @objc private func toggleDraw() { state.drawModeEnabled.toggle() }
 
     private static func swatch(_ color: NSColor) -> NSImage {

@@ -6,6 +6,8 @@ final class OverlayController: NSObject {
         let panel: OverlayPanel
         let spotlightLayer: SpotlightLayer
         let spotlightHost: PassthroughHostView
+        let pulseLayer: PulseLayer
+        let pulseHost: PassthroughHostView
         let ringLayer: RingLayer
         let ringHost: PassthroughHostView
         let annotationView: AnnotationView
@@ -16,6 +18,7 @@ final class OverlayController: NSObject {
     private let tracker: CursorTracker
     private var bundles: [PanelBundle] = []
     private var didPushCrosshair = false
+    private var clickDetector = ClickEdgeDetector()
 
     /// Gemeld telkens als de "is er een effect actief"-status kan zijn veranderd.
     /// AppDelegate koppelt dit aan het dynamisch afvangen van de bare-ESC hotkey.
@@ -65,6 +68,14 @@ final class OverlayController: NSObject {
             annotationView.autoresizingMask = [.width, .height]
             container.addSubview(annotationView)
 
+            let pulseLayer = PulseLayer()
+            pulseLayer.frame = container.bounds
+            pulseLayer.contentsScale = screen.backingScaleFactor
+            let pulseHost = PassthroughHostView(hosting: pulseLayer)
+            pulseHost.frame = container.bounds
+            pulseHost.autoresizingMask = [.width, .height]
+            container.addSubview(pulseHost)
+
             let ringLayer = RingLayer()
             ringLayer.frame = container.bounds
             ringLayer.contentsScale = screen.backingScaleFactor
@@ -78,6 +89,7 @@ final class OverlayController: NSObject {
 
             bundles.append(PanelBundle(screenID: screenID, panel: panel,
                                        spotlightLayer: spotlightLayer, spotlightHost: spotlightHost,
+                                       pulseLayer: pulseLayer, pulseHost: pulseHost,
                                        ringLayer: ringLayer, ringHost: ringHost,
                                        annotationView: annotationView))
         }
@@ -98,8 +110,13 @@ final class OverlayController: NSObject {
     }
 
     private func syncFromState() {
-        let needsTracking = state.ringEnabled || state.spotlightEnabled
-        if needsTracking { tracker.start() } else { tracker.stop() }
+        let needsTracking = state.ringEnabled || state.spotlightEnabled || state.clickPulseEnabled
+        if needsTracking {
+            if !tracker.isRunning { clickDetector.reset() }
+            tracker.start()
+        } else {
+            tracker.stop()
+        }
 
         for b in bundles {
             b.panel.ignoresMouseEvents = !state.drawModeEnabled
@@ -107,6 +124,7 @@ final class OverlayController: NSObject {
             b.panel.acceptsMouseMovedEvents = state.drawModeEnabled
             b.annotationView.isDrawModeActive = state.drawModeEnabled
             b.spotlightHost.isHidden = !state.spotlightEnabled
+            b.pulseHost.isHidden = !state.clickPulseEnabled
             b.ringHost.isHidden = !state.ringEnabled
             b.spotlightLayer.dimOpacity = state.dimOpacity
             b.ringLayer.configure(size: state.ringSize, color: state.color, contrastRim: state.contrastRimEnabled)
@@ -143,6 +161,25 @@ final class OverlayController: NSObject {
         effectEnabled ? cursorLocal : nil
     }
 
+    /// Pulsen alleen als klikpuls aan staat en er niet getekend wordt.
+    static func shouldPlayPulse(clickPulseEnabled: Bool, drawModeEnabled: Bool) -> Bool {
+        clickPulseEnabled && !drawModeEnabled
+    }
+
+    private func playPulses(for clicks: [ClickEdgeDetector.Click], at global: CGPoint) {
+        let infos = bundles.map { CoordinateMapper.ScreenInfo(id: $0.screenID, frame: $0.panel.frame) }
+        guard let target = CoordinateMapper.screen(containing: global, screens: infos),
+              let bundle = bundles.first(where: { $0.screenID == target.id }) else { return }
+        let local = CoordinateMapper.toLocal(global, in: target)
+        for click in clicks {
+            let rings = click == .right ? PulseLayer.rightClickRings : 1
+            for i in 0..<rings {
+                bundle.pulseLayer.play(at: local, size: state.ringSize, color: state.color,
+                                       delay: Double(i) * PulseLayer.rightClickRingGap)
+            }
+        }
+    }
+
     private func applyCursorPosition(_ global: CGPoint) {
         let infos = bundles.map { CoordinateMapper.ScreenInfo(id: $0.screenID, frame: $0.panel.frame) }
         let target = CoordinateMapper.screen(containing: global, screens: infos)
@@ -162,7 +199,12 @@ extension OverlayController: EffectsStateDelegate {
 }
 
 extension OverlayController: CursorTrackerDelegate {
-    func cursorTracker(_ tracker: CursorTracker, didMoveTo globalPoint: CGPoint) {
-        applyCursorPosition(globalPoint)
+    func cursorTracker(_ tracker: CursorTracker, didMoveTo globalPoint: CGPoint, pressedButtons: Int) {
+        if state.ringEnabled || state.spotlightEnabled { applyCursorPosition(globalPoint) }
+        let clicks = clickDetector.feed(pressedButtons: pressedButtons)
+        if !clicks.isEmpty,
+           Self.shouldPlayPulse(clickPulseEnabled: state.clickPulseEnabled, drawModeEnabled: state.drawModeEnabled) {
+            playPulses(for: clicks, at: globalPoint)
+        }
     }
 }
