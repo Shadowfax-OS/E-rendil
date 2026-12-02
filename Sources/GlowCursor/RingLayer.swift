@@ -34,6 +34,11 @@ final class RingLayer: CALayer {
     @available(*, unavailable)
     required init?(coder: NSCoder) { fatalError("init(coder:) is not supported") }
 
+    /// Zijde van `ringGroup`; marge 3× glowRadius = 3σ van de Gaussiaanse gloed (de rasterized bitmap clipt op bounds).
+    static func groupSide(for size: RingSize) -> CGFloat {
+        size.diameter + 2 * (size.lineWidth + 3 * size.glowRadius) + 4
+    }
+
     func configure(size: RingSize, color: NSColor, contrastRim: Bool) {
         let config = Config(size: size, color: color, contrastRim: contrastRim)
         if config == lastConfig { return }
@@ -43,7 +48,7 @@ final class RingLayer: CALayer {
         CATransaction.setDisableActions(true)
         defer { CATransaction.commit() }
 
-        let side = size.diameter + 2 * (size.lineWidth + size.glowRadius) + 4
+        let side = Self.groupSide(for: size)
         let bounds = CGRect(x: 0, y: 0, width: side, height: side)
         ringGroup.bounds = bounds
         ringGroup.sublayers = nil

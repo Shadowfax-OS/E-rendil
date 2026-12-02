@@ -32,7 +32,7 @@ func lineWidthsFollowRingSize(size: RingSize) {
     #expect(r.coreLayer.lineWidth == 0.35 * size.lineWidth)
     #expect(r.glowLayer.shadowRadius == size.glowRadius)
     #expect(r.glowLayer.opacity == 0.7)
-    let side = size.diameter + 2 * (size.lineWidth + size.glowRadius) + 4
+    let side = RingLayer.groupSide(for: size)
     #expect(r.ringGroup.bounds.size == CGSize(width: side, height: side))
 }
 
@@ -80,4 +80,13 @@ func lineWidthsFollowRingSize(size: RingSize) {
     #expect(s1.contrastRimEnabled == true)
     s1.contrastRimEnabled = false
     #expect(EffectsState(defaults: d).contrastRimEnabled == false)
+}
+
+@Test func groupMarginFitsGaussianGlow() {
+    let r = RingLayer()
+    r.configure(size: .XL, color: .red, contrastRim: true)
+    #expect(r.ringGroup.bounds.width == 316)
+    let box = r.glowLayer.shadowPath!.boundingBoxOfPath
+        .insetBy(dx: -3 * RingSize.XL.glowRadius, dy: -3 * RingSize.XL.glowRadius)
+    #expect(r.ringGroup.bounds.contains(box))
 }
