@@ -108,7 +108,7 @@ final class AnnotationView: NSView {
     }
 
     private func render(_ stroke: Stroke) {
-        let color = EffectsState.color(named: stroke.colorName)
+        let color = NeonPalette.color(named: stroke.colorName)
         switch stroke.kind {
         case .freehand(let points):
             guard points.count > 1 else { return }

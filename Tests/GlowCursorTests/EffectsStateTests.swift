@@ -19,7 +19,7 @@ private final class Spy: EffectsStateDelegate {
     #expect(s.drawModeEnabled == false)
     #expect(s.ringSize == .M)
     #expect(s.dimOpacity == 0.55)
-    #expect(s.colorName == "Oranje")
+    #expect(s.colorName == "Neon Oranje")
 }
 
 @Test func settingsPersistAcrossInstances() {
@@ -27,12 +27,12 @@ private final class Spy: EffectsStateDelegate {
     let s1 = EffectsState(defaults: d)
     s1.ringSize = .L
     s1.dimOpacity = 0.75
-    s1.colorName = "Blauw"
+    s1.colorName = "Elektrisch Blauw"
     s1.ringEnabled = true // mag NIET persisten
     let s2 = EffectsState(defaults: d)
     #expect(s2.ringSize == .L)
     #expect(s2.dimOpacity == 0.75)
-    #expect(s2.colorName == "Blauw")
+    #expect(s2.colorName == "Elektrisch Blauw")
     #expect(s2.ringEnabled == false)
 }
 
@@ -46,8 +46,27 @@ private final class Spy: EffectsStateDelegate {
     #expect(spy.count == 3)
 }
 
-@Test func unknownColorNameFallsBackToOrange() {
-    #expect(EffectsState.color(named: "Paars???") == EffectsState.color(named: "Oranje"))
+@Test func legacyColorNameIsMigratedOnInit() {
+    let d = freshDefaults()
+    d.set("Blauw", forKey: "colorName")
+    let s = EffectsState(defaults: d)
+    #expect(s.colorName == "Elektrisch Blauw")
+    #expect(d.string(forKey: "colorName") == "Elektrisch Blauw")
+}
+
+@Test func oddStoredColorNameFallsBackWithoutCrash() {
+    let d = freshDefaults()
+    d.set("Paars???", forKey: "colorName")
+    #expect(EffectsState(defaults: d).colorName == "Neon Oranje")
+    let d2 = freshDefaults()
+    d2.set(42, forKey: "colorName")
+    #expect(EffectsState(defaults: d2).colorName == "Neon Oranje")
+}
+
+@Test func absentColorNameIsNotWritten() {
+    let d = freshDefaults()
+    _ = EffectsState(defaults: d)
+    #expect(d.object(forKey: "colorName") == nil)
 }
 
 @Test func anyEffectActiveReflectsTheThreeToggles() {
@@ -75,7 +94,7 @@ private final class Spy: EffectsStateDelegate {
 @Test func anyEffectActiveIgnoresPreferenceChanges() {
     let s = EffectsState(defaults: freshDefaults())
     s.ringSize = .L
-    s.colorName = "Blauw"
+    s.colorName = "Elektrisch Blauw"
     s.dimOpacity = 0.75
     #expect(s.anyEffectActive == false)
 }

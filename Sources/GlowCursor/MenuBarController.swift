@@ -33,9 +33,10 @@ final class MenuBarController: NSObject, NSMenuDelegate {
         menu.addItem(.separator())
 
         let colorMenu = NSMenu()
-        for (name, _) in EffectsState.palette {
+        for (name, _) in NeonPalette.entries {
             let item = NSMenuItem(title: name, action: #selector(pickColor(_:)), keyEquivalent: "")
             item.target = self
+            item.image = Self.swatch(NeonPalette.color(named: name))
             item.state = (name == state.colorName) ? .on : .off
             colorMenu.addItem(item)
         }
@@ -100,6 +101,14 @@ final class MenuBarController: NSObject, NSMenuDelegate {
     @objc private func toggleRing() { state.ringEnabled.toggle() }
     @objc private func toggleSpotlight() { state.spotlightEnabled.toggle() }
     @objc private func toggleDraw() { state.drawModeEnabled.toggle() }
+
+    private static func swatch(_ color: NSColor) -> NSImage {
+        NSImage(size: NSSize(width: 16, height: 16), flipped: false) { rect in
+            color.setFill()
+            NSBezierPath(ovalIn: rect.insetBy(dx: 1, dy: 1)).fill()
+            return true
+        }
+    }
 
     @objc private func pickColor(_ sender: NSMenuItem) { state.colorName = sender.title }
 

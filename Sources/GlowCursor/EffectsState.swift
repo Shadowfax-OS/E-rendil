@@ -5,15 +5,6 @@ protocol EffectsStateDelegate: AnyObject {
 }
 
 final class EffectsState {
-    static let palette: [(name: String, color: NSColor)] = [
-        ("Oranje", .systemOrange), ("Rood", .systemRed), ("Geel", .systemYellow),
-        ("Groen", .systemGreen), ("Blauw", .systemBlue), ("Roze", .systemPink),
-    ]
-
-    static func color(named name: String) -> NSColor {
-        palette.first(where: { $0.name == name })?.color ?? .systemOrange
-    }
-
     weak var delegate: EffectsStateDelegate?
     private let defaults: UserDefaults
 
@@ -30,7 +21,13 @@ final class EffectsState {
             ringSize = .M
         }
         dimOpacity = CGFloat(defaults.object(forKey: "dimOpacity") as? Double ?? 0.55)
-        colorName = defaults.string(forKey: "colorName") ?? "Oranje"
+        if let stored = defaults.string(forKey: "colorName") {
+            let migrated = NeonPalette.migrate(legacyName: stored)
+            colorName = migrated
+            if migrated != stored { defaults.set(migrated, forKey: "colorName") }
+        } else {
+            colorName = NeonPalette.defaultName
+        }
     }
 
     var ringEnabled = false { didSet { notify() } }
@@ -47,7 +44,7 @@ final class EffectsState {
         didSet { defaults.set(colorName, forKey: "colorName"); notify() }
     }
 
-    var color: NSColor { Self.color(named: colorName) }
+    var color: NSColor { NeonPalette.color(named: colorName) }
 
     /// True zodra minstens één effect (ring, spotlight of tekenmodus) actief is.
     /// Stuurt of de bare-ESC paniekknop wordt afgevangen.
