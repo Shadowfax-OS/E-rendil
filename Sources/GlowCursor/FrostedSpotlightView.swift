@@ -1,29 +1,39 @@
 import AppKit
 
-/// Matglas-spotlight: een `NSVisualEffectView` (blur achter het venster) met een even-odd laagmasker
-/// dat een scherp, afgerond gat uitspaart, plus een lichte zwarte dim (`SpotlightGeometry.frostedDim`)
-/// die hetzelfde gat deelt. Neemt nooit muis-events op.
-final class FrostedSpotlightView: NSVisualEffectView {
-    private(set) var dimLayer = CALayer()
+/// Matglas-spotlight: plain container met twee schermvullende subviews (vorm uit Spike B):
+/// (1) `NSVisualEffectView` (blur achter het venster) met even-odd laagmasker dat een scherp,
+/// afgerond gat uitspaart, en (2) een zwarte dim-view op `SpotlightGeometry.frostedDim` met een eigen
+/// masker voor hetzelfde gat. Neemt nooit muis-events op.
+final class FrostedSpotlightView: NSView {
+    let effectView = NSVisualEffectView()
+    let dimView = NSView()
     private let blurMask = CAShapeLayer()
     private let dimMask = CAShapeLayer()
     private var lastHole: CGRect?
 
     override init(frame frameRect: NSRect) {
         super.init(frame: frameRect)
-        blendingMode = .behindWindow
-        material = .hudWindow
-        state = .active
         wantsLayer = true
 
+        effectView.blendingMode = .behindWindow
+        effectView.material = .hudWindow
+        effectView.state = .active
+        effectView.wantsLayer = true
+        effectView.frame = bounds
+        effectView.autoresizingMask = [.width, .height]
         blurMask.fillRule = .evenOdd
-        dimMask.fillRule = .evenOdd
-        layer?.mask = blurMask
+        effectView.layer?.mask = blurMask
+        addSubview(effectView)
 
-        dimLayer.backgroundColor = NSColor.black.cgColor
-        dimLayer.opacity = Float(SpotlightGeometry.frostedDim)
-        dimLayer.mask = dimMask
-        layer?.addSublayer(dimLayer)
+        dimView.wantsLayer = true
+        dimView.frame = bounds
+        dimView.autoresizingMask = [.width, .height]
+        dimView.layer?.backgroundColor = NSColor.black.cgColor
+        dimView.layer?.opacity = Float(SpotlightGeometry.frostedDim)
+        dimMask.fillRule = .evenOdd
+        dimView.layer?.mask = dimMask
+        addSubview(dimView)
+
         update(hole: nil)
     }
 
@@ -32,11 +42,11 @@ final class FrostedSpotlightView: NSVisualEffectView {
 
     override func hitTest(_ point: NSPoint) -> NSView? { nil }
 
-    /// Maskers zijn sublagen/maskers en erven contentsScale niet; propageer expliciet (Retina).
+    /// Maskers erven contentsScale niet; propageer expliciet (Retina).
     func setContentsScale(_ scale: CGFloat) {
         blurMask.contentsScale = scale
         dimMask.contentsScale = scale
-        dimLayer.contentsScale = scale
+        dimView.layer?.contentsScale = scale
     }
 
     override func layout() {
@@ -56,6 +66,5 @@ final class FrostedSpotlightView: NSVisualEffectView {
             mask.frame = b
             mask.path = path
         }
-        dimLayer.frame = b
     }
 }

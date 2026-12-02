@@ -141,19 +141,28 @@ private extension CGFloat {
 
 @Test @MainActor func frostedViewConfiguration() {
     let v = FrostedSpotlightView(frame: NSRect(x: 0, y: 0, width: 1000, height: 600))
-    #expect(v.blendingMode == .behindWindow)
-    #expect(v.material == .hudWindow)
-    #expect(v.state == .active)
-    #expect(CGFloat(v.dimLayer.opacity).isApproximately(SpotlightGeometry.frostedDim))
+    #expect(v.subviews.count == 2)
+    #expect(v.subviews.first === v.effectView)
+    #expect(v.subviews.last === v.dimView)
+    #expect(v.effectView.blendingMode == .behindWindow)
+    #expect(v.effectView.material == .hudWindow)
+    #expect(v.effectView.state == .active)
+    #expect(v.effectView.frame == v.bounds && v.dimView.frame == v.bounds)
+    let opacity = CGFloat(v.dimView.layer?.opacity ?? 0)
+    #expect(abs(opacity - SpotlightGeometry.frostedDim) < 0.01)
 }
 
-@Test @MainActor func frostedViewMasksFollowHole() {
+@Test @MainActor func frostedViewMasksBothViewsWithFollowHole() {
     let v = FrostedSpotlightView(frame: NSRect(x: 0, y: 0, width: 1000, height: 600))
     v.update(hole: CGRect(x: 400, y: 250, width: 200, height: 100))
-    for mask in [v.layer?.mask as? CAShapeLayer, v.dimLayer.mask as? CAShapeLayer] {
+    let masks = [v.effectView.layer?.mask as? CAShapeLayer, v.dimView.layer?.mask as? CAShapeLayer]
+    #expect(masks.allSatisfy { $0 != nil && $0!.fillRule == .evenOdd })
+    for mask in masks {
         #expect(contains(mask?.path, CGPoint(x: 500, y: 300)) == false)
         #expect(contains(mask?.path, CGPoint(x: 100, y: 100)) == true)
     }
     v.update(hole: nil)
-    #expect(contains((v.layer?.mask as? CAShapeLayer)?.path, CGPoint(x: 500, y: 300)) == true)
+    for mask in [v.effectView.layer?.mask as? CAShapeLayer, v.dimView.layer?.mask as? CAShapeLayer] {
+        #expect(contains(mask?.path, CGPoint(x: 500, y: 300)) == true)
+    }
 }
