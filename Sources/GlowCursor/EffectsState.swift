@@ -23,6 +23,16 @@ final class EffectsState {
         contrastRimEnabled = defaults.object(forKey: "contrastRimEnabled") as? Bool ?? true
         clickPulseEnabled = defaults.object(forKey: "clickPulseEnabled") as? Bool ?? true
         dimOpacity = CGFloat(defaults.object(forKey: "dimOpacity") as? Double ?? 0.55)
+        let preset = SpotlightPreset.defaultPreset.size
+        if let w = defaults.object(forKey: "spotlightWidth") as? Double,
+           let h = defaults.object(forKey: "spotlightHeight") as? Double {
+            spotlightSize = CGSize(width: max(CGFloat(w), SpotlightGeometry.minSize.width),
+                                   height: max(CGFloat(h), SpotlightGeometry.minSize.height))
+        } else {
+            spotlightSize = preset
+        }
+        spotlightStyle = defaults.string(forKey: "spotlightStyle").flatMap(SpotlightStyle.init(rawValue:)) ?? .dim
+        spotlightBorderEnabled = defaults.object(forKey: "spotlightBorderEnabled") as? Bool ?? true
         if let stored = defaults.string(forKey: "colorName") {
             let migrated = NeonPalette.migrate(legacyName: stored)
             colorName = migrated
@@ -47,6 +57,22 @@ final class EffectsState {
     }
     var dimOpacity: CGFloat {
         didSet { defaults.set(Double(dimOpacity), forKey: "dimOpacity"); notify() }
+    }
+    var spotlightMode: SpotlightMode = .follow { didSet { notify() } }
+    var pinnedRect: CGRect? { didSet { notify() } }
+    var pinnedScreenID: ScreenID? { didSet { notify() } }
+    var spotlightSize: CGSize {
+        didSet {
+            defaults.set(Double(spotlightSize.width), forKey: "spotlightWidth")
+            defaults.set(Double(spotlightSize.height), forKey: "spotlightHeight")
+            notify()
+        }
+    }
+    var spotlightStyle: SpotlightStyle {
+        didSet { defaults.set(spotlightStyle.rawValue, forKey: "spotlightStyle"); notify() }
+    }
+    var spotlightBorderEnabled: Bool {
+        didSet { defaults.set(spotlightBorderEnabled, forKey: "spotlightBorderEnabled"); notify() }
     }
     var colorName: String {
         didSet { defaults.set(colorName, forKey: "colorName"); notify() }
