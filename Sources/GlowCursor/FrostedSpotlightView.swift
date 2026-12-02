@@ -29,7 +29,7 @@ final class FrostedSpotlightView: NSView {
         dimView.frame = bounds
         dimView.autoresizingMask = [.width, .height]
         dimView.layer?.backgroundColor = NSColor.black.cgColor
-        dimView.layer?.opacity = Float(SpotlightGeometry.frostedDim)
+        dimView.alphaValue = SpotlightGeometry.frostedDim
         dimMask.fillRule = .evenOdd
         dimView.layer?.mask = dimMask
         addSubview(dimView)

@@ -71,3 +71,13 @@ private let chordedActions = HotKeyAction.allCases.filter { $0 != .resetAll }
     m.setEscapeActive(false) // geen dubbele deregistratie
     #expect(m.isEscapeActive == false)
 }
+
+@Test func bindingsAlignWithActionCasesByIndex() {
+    let bindings = HotKeyManager.defaultBindings
+    let all = HotKeyAction.allCases
+    // Carbon-id = index + 1 (zie `action(forID:)`): de volgorde mag niet uiteenlopen.
+    #expect(bindings.count == all.count - 1) // resetAll heeft geen chorded binding
+    for i in bindings.indices {
+        #expect(bindings[i].action == all[i])
+    }
+}

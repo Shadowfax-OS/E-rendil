@@ -2,8 +2,17 @@ import AppKit
 
 /// Gedeelde neon-opbouw voor `RingLayer` en `PulseLayer`.
 enum NeonRing {
-    /// Gloed, buis, kern en (optioneel) contrastrand, onder → boven, gecentreerd in `bounds`.
-    static func makeLayers(size: RingSize, color: NSColor, contrastRim: Bool, in bounds: CGRect) -> [CAShapeLayer] {
+    struct Layers {
+        let glow: CAShapeLayer
+        let tube: CAShapeLayer
+        let core: CAShapeLayer
+        let rim: CAShapeLayer?
+        /// Onder → boven.
+        var all: [CAShapeLayer] { [glow, tube, core] + (rim.map { [$0] } ?? []) }
+    }
+
+    /// Gloed, buis, kern en (optioneel) contrastrand, gecentreerd in `bounds`.
+    static func makeLayers(size: RingSize, color: NSColor, contrastRim: Bool, in bounds: CGRect) -> Layers {
         func ringPath(radius: CGFloat) -> CGPath {
             CGPath(ellipseIn: CGRect(x: bounds.midX - radius, y: bounds.midY - radius,
                                      width: 2 * radius, height: 2 * radius), transform: nil)
@@ -31,12 +40,10 @@ enum NeonRing {
 
         let tube = makeShape(ring, stroke: color, width: size.lineWidth)
         let core = makeShape(ring, stroke: NeonPalette.coreColor(for: color), width: 0.35 * size.lineWidth)
-        var layers = [glow, tube, core]
-
-        if contrastRim {
-            layers.append(makeShape(ringPath(radius: size.diameter / 2 + size.lineWidth / 2 + 0.5),
-                                    stroke: NSColor.black.withAlphaComponent(0.25), width: 1))
-        }
-        return layers
+        let rim = contrastRim
+            ? makeShape(ringPath(radius: size.diameter / 2 + size.lineWidth / 2 + 0.5),
+                        stroke: NSColor.black.withAlphaComponent(0.25), width: 1)
+            : nil
+        return Layers(glow: glow, tube: tube, core: core, rim: rim)
     }
 }

@@ -15,6 +15,14 @@ final class PulseLayer: CALayer {
     static let easeOutCubic: [Float] = [0.33, 1, 0.68, 1]
     static let maxActivePulses = 4
 
+    /// Startvertragingen van de pulsen per klik: links één ring, rechts twee (tweede `rightClickRingGap` later).
+    static func pulseDelays(for clicks: [ClickEdgeDetector.Click]) -> [CFTimeInterval] {
+        clicks.flatMap { click -> [CFTimeInterval] in
+            let rings = click == .right ? rightClickRings : 1
+            return (0..<rings).map { Double($0) * rightClickRingGap }
+        }
+    }
+
     private var pulses: [CALayer] = []
     var activePulseCount: Int { pulses.count }
 
@@ -36,7 +44,7 @@ final class PulseLayer: CALayer {
         group.bounds = bounds
         group.position = center
         group.contentsScale = contentsScale
-        NeonRing.makeLayers(size: size, color: color, contrastRim: false, in: bounds).forEach {
+        NeonRing.makeLayers(size: size, color: color, contrastRim: false, in: bounds).all.forEach {
             $0.contentsScale = contentsScale
             group.addSublayer($0)
         }

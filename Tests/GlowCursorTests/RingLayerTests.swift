@@ -74,6 +74,19 @@ func lineWidthsFollowRingSize(size: RingSize) {
     #expect(r.rimLayer == nil)
 }
 
+@Test func configureWithEqualPaletteColorDoesNotRebuild() {
+    let r = RingLayer()
+    r.configure(size: .M, color: NeonPalette.color(named: "Lime"), contrastRim: true)
+    let tube = r.tubeLayer
+    let group = r.ringGroup.sublayers
+    // Nieuwe NSColor-instantie met dezelfde naam: gelijke waarde, geen herbouw.
+    r.configure(size: .M, color: NeonPalette.color(named: "Lime"), contrastRim: true)
+    #expect(r.tubeLayer === tube)
+    #expect(r.ringGroup.sublayers == group)
+    r.configure(size: .M, color: NeonPalette.color(named: "Neon Roze"), contrastRim: true)
+    #expect(r.tubeLayer !== tube)
+}
+
 @Test func contrastRimPersistsAndDefaultsTrue() {
     let d = UserDefaults(suiteName: "GlowCursorTests.\(UUID().uuidString)")!
     let s1 = EffectsState(defaults: d)
@@ -85,7 +98,7 @@ func lineWidthsFollowRingSize(size: RingSize) {
 @Test func groupMarginFitsGaussianGlow() {
     let r = RingLayer()
     r.configure(size: .XL, color: .red, contrastRim: true)
-    #expect(r.ringGroup.bounds.width == 316)
+    #expect(r.ringGroup.bounds.width == RingLayer.groupSide(for: .XL))
     let box = r.glowLayer.shadowPath!.boundingBoxOfPath
         .insetBy(dx: -3 * RingSize.XL.glowRadius, dy: -3 * RingSize.XL.glowRadius)
     #expect(r.ringGroup.bounds.contains(box))

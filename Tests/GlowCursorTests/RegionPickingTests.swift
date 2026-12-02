@@ -268,3 +268,44 @@ private func keyEvent(_ code: UInt16) -> NSEvent {
     v.keyDown(with: keyEvent(53))
     #expect(count == 1)
 }
+
+// MARK: controller-wiring
+
+@Test @MainActor func pickerDragEndedPinsRegionAndStopsPicking() {
+    let s = freshState()
+    let c = OverlayController(state: s, store: StrokeStore(), tracker: CursorTracker())
+    s.isPickingRegion = true
+    let view = c.makeRegionPickerView(screenID: 5)
+    view.onDragEnded?(5, rectA)
+    #expect(s.pinnedRect == rectA)
+    #expect(s.pinnedScreenID == 5)
+    #expect(s.spotlightMode == .pinned)
+    #expect(!s.isPickingRegion)
+}
+
+@Test @MainActor func pickerDragEndedTooSmallKeepsPicking() {
+    let s = freshState()
+    let c = OverlayController(state: s, store: StrokeStore(), tracker: CursorTracker())
+    s.isPickingRegion = true
+    let view = c.makeRegionPickerView(screenID: 5)
+    view.onDragEnded?(5, nil)
+    #expect(s.isPickingRegion)
+    #expect(s.pinnedRect == nil)
+}
+
+@Test @MainActor func followCursorMenuActionStopsPickingAndUnpins() throws {
+    let s = freshState()
+    let overlay = OverlayController(state: s, store: StrokeStore(), tracker: CursorTracker())
+    let menu = MenuBarController(state: s, store: StrokeStore(), controller: overlay)
+    s.spotlightEnabled = true
+    s.pinnedRect = rectA; s.pinnedScreenID = 3; s.spotlightMode = .pinned
+    s.isPickingRegion = true
+    let item = try #require(menu.makeSpotlightSubmenuItem().submenu?.items.first { $0.title == "Volg cursor" })
+    let action = try #require(item.action)
+    _ = try #require(item.target).perform(action, with: item)
+    #expect(!s.isPickingRegion)
+    #expect(s.pinnedRect == nil)
+    #expect(s.pinnedScreenID == nil)
+    #expect(s.spotlightMode == .follow)
+    #expect(s.spotlightEnabled)
+}

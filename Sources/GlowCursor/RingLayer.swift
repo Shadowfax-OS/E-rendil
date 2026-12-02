@@ -54,11 +54,11 @@ final class RingLayer: CALayer {
         ringGroup.sublayers = nil
 
         let layers = NeonRing.makeLayers(size: size, color: color, contrastRim: contrastRim, in: bounds)
-        glowLayer = layers[0]
-        tubeLayer = layers[1]
-        coreLayer = layers[2]
-        rimLayer = layers.count > 3 ? layers[3] : nil
-        layers.forEach { ringGroup.addSublayer($0) }
+        glowLayer = layers.glow
+        tubeLayer = layers.tube
+        coreLayer = layers.core
+        rimLayer = layers.rim
+        layers.all.forEach { ringGroup.addSublayer($0) }
         applyScale()
     }
 

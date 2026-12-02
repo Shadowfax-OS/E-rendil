@@ -3,7 +3,8 @@ import AppKit
 /// Volschermcontainer (root-laag van een `PassthroughHostView`) met één rand-vorm rond het spotlight-gat:
 /// ringkleur, `borderWidth`, `borderOpacity`, geen vulling.
 final class SpotlightBorderLayer: CALayer {
-    private(set) var shapeLayer = CAShapeLayer()
+    let shapeLayer = CAShapeLayer()
+    private var lastColor: NSColor?
 
     override var contentsScale: CGFloat {
         didSet { shapeLayer.contentsScale = contentsScale }
@@ -39,8 +40,10 @@ final class SpotlightBorderLayer: CALayer {
         let r = holeRadius + half
         shapeLayer.path = CGPath(roundedRect: hole.insetBy(dx: -half, dy: -half),
                                  cornerWidth: r, cornerHeight: r, transform: nil)
-        shapeLayer.strokeColor = color.withAlphaComponent(SpotlightGeometry.borderOpacity).cgColor
-        shapeLayer.lineWidth = SpotlightGeometry.borderWidth
+        if color != lastColor {
+            lastColor = color
+            shapeLayer.strokeColor = color.withAlphaComponent(SpotlightGeometry.borderOpacity).cgColor
+        }
         shapeLayer.isHidden = false
     }
 }

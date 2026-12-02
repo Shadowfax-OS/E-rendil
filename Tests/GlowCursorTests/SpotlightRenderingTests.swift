@@ -166,8 +166,7 @@ private extension CGFloat {
     #expect(v.effectView.material == .hudWindow)
     #expect(v.effectView.state == .active)
     #expect(v.effectView.frame == v.bounds && v.dimView.frame == v.bounds)
-    let opacity = CGFloat(v.dimView.layer?.opacity ?? 0)
-    #expect(abs(opacity - SpotlightGeometry.frostedDim) < 0.01)
+    #expect(abs(v.dimView.alphaValue - SpotlightGeometry.frostedDim) < 0.01)
 }
 
 @Test @MainActor func frostedViewMasksBothViewsWithFollowHole() {

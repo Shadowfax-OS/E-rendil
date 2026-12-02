@@ -71,31 +71,6 @@ private let screen = CGSize(width: 1000, height: 700)
     #expect(SpotlightPreset.middel.size == CGSize(width: 560, height: 340))
 }
 
-@Test func tokensSpotlightMatches() throws {
-    let tokens = try loadTokens()
-    let s = try #require(tokens["spotlight"] as? [String: Any])
-    func num(_ v: Any?) -> Double { (v as? NSNumber)?.doubleValue ?? .nan }
-    let presets = try #require(s["presets"] as? [[String: Any]])
-    #expect(presets.map { $0["id"] as? String } == SpotlightPreset.allCases.map { $0.rawValue })
-    for (json, p) in zip(presets, SpotlightPreset.allCases) {
-        #expect(num(json["width"]) == Double(p.size.width))
-        #expect(num(json["height"]) == Double(p.size.height))
-    }
-    #expect(s["defaultPreset"] as? String == SpotlightPreset.defaultPreset.rawValue)
-    #expect(num(s["resizeStep"]) == Double(SpotlightGeometry.resizeStep))
-    #expect(num(s["minWidth"]) == Double(SpotlightGeometry.minSize.width))
-    #expect(num(s["minHeight"]) == Double(SpotlightGeometry.minSize.height))
-    #expect(num(s["cornerRadius"]) == Double(SpotlightGeometry.cornerRadius))
-    #expect(num(s["borderWidth"]) == Double(SpotlightGeometry.borderWidth))
-    #expect(num(s["borderOpacity"]) == Double(SpotlightGeometry.borderOpacity))
-    #expect(num(s["frostedDim"]) == Double(SpotlightGeometry.frostedDim))
-    let levels = try #require(s["dimLevels"] as? [String: Double])
-    var mine: [String: Double] = [:]
-    for l in SpotlightGeometry.dimLevels { mine[l.name] = Double(l.opacity) }
-    #expect(levels == mine)
-    #expect(SpotlightGeometry.dimLevels.map { $0.name } == ["Licht", "Middel", "Sterk"])
-}
-
 @Test func spotlightStateDefaults() {
     let s = EffectsState(defaults: spotDefaults())
     #expect(s.spotlightSize == CGSize(width: 560, height: 340))

@@ -78,7 +78,7 @@ final class MenuBarController: NSObject, NSMenuDelegate {
         menu.addItem(quit)
     }
 
-    /// Submenu "Spotlight": Stijl, Formaat, Rand, Dim-sterkte, Volg cursor + hint.
+    /// Submenu "Spotlight": Stijl, Formaat, Rand, Dim-sterkte, Volg cursor, Gebied kiezen… + hint.
     func makeSpotlightSubmenuItem() -> NSMenuItem {
         let sub = NSMenu()
 

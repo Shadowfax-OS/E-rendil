@@ -185,14 +185,13 @@ final class OverlayController: NSObject {
 
         if !state.isPickingRegion { pickPreview = nil }
         let interactive = state.drawModeEnabled || state.isPickingRegion
+        let vis = currentVisibility
         for b in bundles {
             b.panel.ignoresMouseEvents = !interactive
             b.panel.allowsKey = interactive
             b.panel.acceptsMouseMovedEvents = interactive
             b.annotationView.isDrawModeActive = state.drawModeEnabled
             b.regionPicker.isActive = state.isPickingRegion
-            let vis = Self.spotlightVisibility(enabled: state.spotlightEnabled, style: state.spotlightStyle,
-                                               border: state.spotlightBorderEnabled)
             b.spotlightHost.isHidden = !vis.dim
             b.frostedView.isHidden = !vis.frosted
             b.borderHost.isHidden = !vis.border
@@ -276,40 +275,42 @@ final class OverlayController: NSObject {
         clickPulseEnabled && !drawModeEnabled && !isPickingRegion
     }
 
-    private func playPulses(for clicks: [ClickEdgeDetector.Click], at global: CGPoint) {
+    /// Het scherm (en de lokale cursorpositie daarop) waar `global` op ligt; `nil` = op geen enkel scherm.
+    private func targetScreen(containing global: CGPoint) -> (screen: CoordinateMapper.ScreenInfo, local: CGPoint)? {
         let infos = bundles.map { CoordinateMapper.ScreenInfo(id: $0.screenID, frame: $0.panel.frame) }
-        guard let target = CoordinateMapper.screen(containing: global, screens: infos),
-              let bundle = bundles.first(where: { $0.screenID == target.id }) else { return }
-        let local = CoordinateMapper.toLocal(global, in: target)
-        for click in clicks {
-            let rings = click == .right ? PulseLayer.rightClickRings : 1
-            for i in 0..<rings {
-                bundle.pulseLayer.play(at: local, size: state.ringSize, color: state.color,
-                                       delay: Double(i) * PulseLayer.rightClickRingGap)
-            }
+        guard let target = CoordinateMapper.screen(containing: global, screens: infos) else { return nil }
+        return (target, CoordinateMapper.toLocal(global, in: target))
+    }
+
+    private var currentVisibility: (dim: Bool, frosted: Bool, border: Bool) {
+        Self.spotlightVisibility(enabled: state.spotlightEnabled, style: state.spotlightStyle,
+                                 border: state.spotlightBorderEnabled)
+    }
+
+    private func playPulses(for clicks: [ClickEdgeDetector.Click], at global: CGPoint) {
+        guard let hit = targetScreen(containing: global),
+              let bundle = bundles.first(where: { $0.screenID == hit.screen.id }) else { return }
+        for delay in PulseLayer.pulseDelays(for: clicks) {
+            bundle.pulseLayer.play(at: hit.local, size: state.ringSize, color: state.color, delay: delay)
         }
     }
 
     private func applyCursorPosition(_ global: CGPoint, includeSpotlight: Bool) {
-        let infos = bundles.map { CoordinateMapper.ScreenInfo(id: $0.screenID, frame: $0.panel.frame) }
-        let target = CoordinateMapper.screen(containing: global, screens: infos)
+        let hit = targetScreen(containing: global)
+        let vis = currentVisibility
         for b in bundles {
-            var local: CGPoint?
-            if let target, b.screenID == target.id {
-                local = CoordinateMapper.toLocal(global, in: target)
-            }
+            let local = (hit?.screen.id == b.screenID) ? hit?.local : nil
             b.ringLayer.move(to: Self.layerCenter(cursorLocal: local, effectEnabled: state.ringEnabled))
-            if includeSpotlight { applySpotlight(to: b, cursorLocal: local) }
+            if includeSpotlight { applySpotlight(to: b, cursorLocal: local, visibility: vis) }
         }
     }
 
-    private func applySpotlight(to b: PanelBundle, cursorLocal: CGPoint?) {
+    private func applySpotlight(to b: PanelBundle, cursorLocal: CGPoint?,
+                                visibility vis: (dim: Bool, frosted: Bool, border: Bool)) {
         let hole = Self.spotlightHole(screenID: b.screenID, cursorLocal: cursorLocal, enabled: state.spotlightEnabled,
                                       mode: state.spotlightMode, size: state.spotlightSize,
                                       pinnedRect: state.pinnedRect, pinnedScreenID: state.pinnedScreenID,
                                       picking: state.isPickingRegion, pickPreview: pickPreview)
-        let vis = Self.spotlightVisibility(enabled: state.spotlightEnabled, style: state.spotlightStyle,
-                                           border: state.spotlightBorderEnabled)
         if vis.dim { b.spotlightLayer.update(hole: hole) }
         if vis.frosted { b.frostedView.update(hole: hole) }
         if vis.border { b.borderLayer.update(hole: hole, color: state.color) }
