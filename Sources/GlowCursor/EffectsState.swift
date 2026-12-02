@@ -19,7 +19,16 @@ final class EffectsState {
 
     init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
-        ringDiameter = CGFloat(defaults.object(forKey: "ringDiameter") as? Double ?? 60)
+        if let raw = defaults.string(forKey: "ringSize") {
+            ringSize = RingSize(rawValue: raw) ?? .M
+        } else if let legacy = defaults.object(forKey: "ringDiameter") as? Double {
+            let migrated = RingSize.migrated(fromLegacyDiameter: legacy)
+            ringSize = migrated
+            defaults.set(migrated.rawValue, forKey: "ringSize")
+            defaults.removeObject(forKey: "ringDiameter")
+        } else {
+            ringSize = .M
+        }
         dimOpacity = CGFloat(defaults.object(forKey: "dimOpacity") as? Double ?? 0.55)
         colorName = defaults.string(forKey: "colorName") ?? "Oranje"
     }
@@ -28,8 +37,8 @@ final class EffectsState {
     var spotlightEnabled = false { didSet { notify() } }
     var drawModeEnabled = false { didSet { notify() } }
 
-    var ringDiameter: CGFloat {
-        didSet { defaults.set(Double(ringDiameter), forKey: "ringDiameter"); notify() }
+    var ringSize: RingSize {
+        didSet { defaults.set(ringSize.rawValue, forKey: "ringSize"); notify() }
     }
     var dimOpacity: CGFloat {
         didSet { defaults.set(Double(dimOpacity), forKey: "dimOpacity"); notify() }

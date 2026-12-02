@@ -44,14 +44,14 @@ final class MenuBarController: NSObject, NSMenuDelegate {
         menu.addItem(colorItem)
 
         let sizeMenu = NSMenu()
-        for diameter in [40.0, 60.0, 90.0] {
-            let item = NSMenuItem(title: "\(Int(diameter)) pt", action: #selector(pickDiameter(_:)), keyEquivalent: "")
+        for size in RingSize.allCases {
+            let item = NSMenuItem(title: "\(size.rawValue) — \(Int(size.diameter)) pt", action: #selector(pickRingSize(_:)), keyEquivalent: "")
             item.target = self
-            item.representedObject = NSNumber(value: diameter)
-            item.state = (CGFloat(diameter) == state.ringDiameter) ? .on : .off
+            item.representedObject = size.rawValue
+            item.state = (size == state.ringSize) ? .on : .off
             sizeMenu.addItem(item)
         }
-        let sizeItem = NSMenuItem(title: "Ringdiameter", action: nil, keyEquivalent: "")
+        let sizeItem = NSMenuItem(title: "Ringmaat", action: nil, keyEquivalent: "")
         sizeItem.submenu = sizeMenu
         menu.addItem(sizeItem)
 
@@ -103,8 +103,8 @@ final class MenuBarController: NSObject, NSMenuDelegate {
 
     @objc private func pickColor(_ sender: NSMenuItem) { state.colorName = sender.title }
 
-    @objc private func pickDiameter(_ sender: NSMenuItem) {
-        if let n = sender.representedObject as? NSNumber { state.ringDiameter = CGFloat(n.doubleValue) }
+    @objc private func pickRingSize(_ sender: NSMenuItem) {
+        if let raw = sender.representedObject as? String, let size = RingSize(rawValue: raw) { state.ringSize = size }
     }
 
     @objc private func pickDim(_ sender: NSMenuItem) {

@@ -151,7 +151,7 @@ final class OverlayController: NSObject {
                 local = CoordinateMapper.toLocal(global, in: target)
             }
             b.ringLayer.update(center: Self.layerCenter(cursorLocal: local, effectEnabled: state.ringEnabled),
-                               diameter: state.ringDiameter, color: state.color)
+                               diameter: state.ringSize.diameter, color: state.color)
             b.spotlightLayer.update(holeCenter: Self.layerCenter(cursorLocal: local, effectEnabled: state.spotlightEnabled))
         }
     }

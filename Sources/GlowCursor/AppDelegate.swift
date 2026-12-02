@@ -29,6 +29,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             case .clearStrokes:
                 store.clearAll()
                 controller.redrawAnnotations()
+            case .cycleRingSize: state.ringSize = state.ringSize.next
             case .resetAll:
                 controller.resetAll()
             }

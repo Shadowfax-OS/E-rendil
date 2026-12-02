@@ -17,7 +17,7 @@ private final class Spy: EffectsStateDelegate {
     #expect(s.ringEnabled == false)
     #expect(s.spotlightEnabled == false)
     #expect(s.drawModeEnabled == false)
-    #expect(s.ringDiameter == 60)
+    #expect(s.ringSize == .M)
     #expect(s.dimOpacity == 0.55)
     #expect(s.colorName == "Oranje")
 }
@@ -25,12 +25,12 @@ private final class Spy: EffectsStateDelegate {
 @Test func settingsPersistAcrossInstances() {
     let d = freshDefaults()
     let s1 = EffectsState(defaults: d)
-    s1.ringDiameter = 90
+    s1.ringSize = .L
     s1.dimOpacity = 0.75
     s1.colorName = "Blauw"
     s1.ringEnabled = true // mag NIET persisten
     let s2 = EffectsState(defaults: d)
-    #expect(s2.ringDiameter == 90)
+    #expect(s2.ringSize == .L)
     #expect(s2.dimOpacity == 0.75)
     #expect(s2.colorName == "Blauw")
     #expect(s2.ringEnabled == false)
@@ -42,7 +42,7 @@ private final class Spy: EffectsStateDelegate {
     s.delegate = spy
     s.ringEnabled = true
     s.spotlightEnabled = true
-    s.ringDiameter = 40
+    s.ringSize = .S
     #expect(spy.count == 3)
 }
 
@@ -74,7 +74,7 @@ private final class Spy: EffectsStateDelegate {
 
 @Test func anyEffectActiveIgnoresPreferenceChanges() {
     let s = EffectsState(defaults: freshDefaults())
-    s.ringDiameter = 90
+    s.ringSize = .L
     s.colorName = "Blauw"
     s.dimOpacity = 0.75
     #expect(s.anyEffectActive == false)
